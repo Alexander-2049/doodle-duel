@@ -1,12 +1,18 @@
+<script setup lang="ts">
+defineProps<{ compact?: boolean }>()
+</script>
+
 <template>
-  <footer class="app-footer">
+  <footer class="app-footer" :class="{ 'is-compact': compact }">
     <span>
       Made with <span class="app-footer__pencil" aria-hidden="true">✏️</span
       ><span class="visually-hidden">a pencil</span> by
       <strong class="app-footer__author">Aleksandrs Ahiļčenoks</strong>
     </span>
-    <span class="app-footer__sep" aria-hidden="true">·</span>
-    <span>TSI · Web Programming · 2026</span>
+    <template v-if="!compact">
+      <span class="app-footer__sep" aria-hidden="true">·</span>
+      <span>TSI · Web Programming · 2026</span>
+    </template>
   </footer>
 </template>
 
@@ -23,6 +29,13 @@
   padding: f.space(4);
   font-size: f.font-size('sm');
   color: f.c('text-muted');
+
+  &.is-compact {
+    flex: none;
+    padding: f.space(1) f.space(3) max(f.space(1), env(safe-area-inset-bottom));
+    font-size: f.font-size('xs');
+    line-height: 1.3;
+  }
 
   &__author {
     @include m.highlight;

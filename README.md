@@ -57,6 +57,14 @@ npm run dev     # terminal 2: http://localhost:3000
 
 Checks: `npm run check` (lint + typecheck + unit + integration), `npm run build && npm run test:e2e` (Playwright).
 
+**Playing on a local network.** Open the host screen on the laptop as usual (`http://localhost:3000`): the projector
+shows the laptop's LAN address (e.g. `192.168.0.100:3000/r/ABCDE`) and a QR for it, because phones cannot open
+`localhost`. Phones must be on the same Wi-Fi, and the firewall must allow Node.js on private networks. With a real
+domain the page's own address is shown; `NUXT_SITE_URL` overrides both.
+
+**Load test / demo safety net.** `npm run bots -- --code ABCDE --count 30` (start the server with
+`NUXT_JOIN_RATE_LIMIT=200`, all bots share one IP). See [changes/08](changes/08-hud-and-bots.md).
+
 ## Project documentation
 
 - [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md): instructions for AI coding agents (workflow, rules, definition of done)

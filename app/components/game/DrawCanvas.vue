@@ -160,22 +160,24 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
 
 <template>
   <div class="draw" :class="{ 'is-disabled': disabled }">
-    <div class="draw__paper">
-      <canvas
-        ref="canvas"
-        class="draw__canvas"
-        data-testid="draw-canvas"
-        role="img"
-        :aria-label="`Your drawing, ${strokeCount} strokes`"
-        @pointerdown="onDown"
-        @pointermove="onMove"
-        @pointerup="onUp"
-        @pointercancel="onUp"
-        @contextmenu.prevent
-      />
-      <Transition name="stamp">
-        <div v-if="disabled" class="draw__stamp"><UiStamp>pencils down!</UiStamp></div>
-      </Transition>
+    <div class="draw__stage">
+      <div class="draw__paper">
+        <canvas
+          ref="canvas"
+          class="draw__canvas"
+          data-testid="draw-canvas"
+          role="img"
+          :aria-label="`Your drawing, ${strokeCount} strokes`"
+          @pointerdown="onDown"
+          @pointermove="onMove"
+          @pointerup="onUp"
+          @pointercancel="onUp"
+          @contextmenu.prevent
+        />
+        <Transition name="stamp">
+          <div v-if="disabled" class="draw__stamp"><UiStamp>pencils down!</UiStamp></div>
+        </Transition>
+      </div>
     </div>
 
     <div class="draw__tools" role="toolbar" aria-label="Drawing tools">
@@ -245,16 +247,26 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
 @use 'mixins' as m;
 
 .draw {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr); // never wider than the phone
-  gap: f.space(3);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: clamp(f.space(1), 1.5dvh, f.space(3));
+  min-width: 0;
+  min-height: 0;
 
-  // As large as possible while canvas + tools still fit on one phone screen.
+  // Takes all the height the tools leave; the square paper is as large as this space allows,
+  // so canvas + tools always fit on one phone screen, whatever the address bar does.
+  &__stage {
+    display: grid;
+    flex: 1 1 0;
+    place-items: center;
+    min-height: min(11rem, 60vw);
+    container-type: size;
+  }
+
   &__paper {
     position: relative;
-    justify-self: center;
-    width: min(100%, 100dvh - 19rem);
-    min-width: min(100%, 15rem);
+    width: min(100cqw, 100cqh);
     aspect-ratio: 1;
     background: #fffdf8;
     border-radius: 4px;
@@ -303,7 +315,8 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
 
   &__swatch {
     aspect-ratio: 1;
-    min-height: 2rem;
+    min-width: 0;
+    min-height: min(2rem, 7.5vw); // ten swatches in one row even on a 320 px phone
     cursor: pointer;
     background: var(--swatch);
     border: 2px solid f.c('line');
@@ -322,7 +335,7 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
 
   &__row {
     display: flex;
-    gap: f.space(2);
+    gap: clamp(4px, 1.5vw, f.space(2));
     align-items: center;
     justify-content: space-between;
   }
@@ -336,8 +349,10 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
   &__tool {
     display: grid;
     place-items: center;
-    min-width: 2.75rem;
-    height: 2.75rem;
+
+    // 44 px targets, a little smaller only on the narrowest phones so all seven fit in one row.
+    min-width: clamp(2.25rem, 10.5vw, 2.75rem);
+    height: clamp(2.25rem, 10.5vw, 2.75rem);
     font: inherit;
     font-size: 1.2rem;
     color: f.c('text');

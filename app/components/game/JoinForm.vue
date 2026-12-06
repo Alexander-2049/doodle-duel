@@ -61,7 +61,7 @@ async function submit() {
         aria-label="Customise your avatar"
         @click="editing = true"
       >
-        <AvatarImage :avatar="avatar" size="7.5rem" mood="happy" />
+        <AvatarImage :avatar="avatar" size="clamp(4.5rem, 15dvh, 7.5rem)" mood="happy" />
         <span class="join-form__edit-badge" aria-hidden="true">✏️</span>
       </button>
       <div class="join-form__avatar-actions">
@@ -118,13 +118,16 @@ async function submit() {
 @use 'functions' as f;
 
 .join-form {
-  display: grid;
-  gap: f.space(5);
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: clamp(f.space(2), 2.4dvh, f.space(5));
+  justify-content: space-between;
 
   &__avatar {
     display: flex;
     flex-direction: column;
-    gap: f.space(3);
+    gap: clamp(f.space(1), 1.2dvh, f.space(3));
     align-items: center;
   }
 
@@ -187,7 +190,7 @@ async function submit() {
   &__role {
     display: grid;
     justify-items: center;
-    padding: f.space(3) f.space(1);
+    padding: clamp(f.space(1), 1.4dvh, f.space(3)) f.space(1);
     text-align: center;
     cursor: pointer;
     background: f.c('surface');
@@ -221,6 +224,13 @@ async function submit() {
   &__role-text {
     font-size: f.font-size('xs');
     opacity: 0.8;
+  }
+
+  // Very short screens (small phone with both browser bars): the hint is the first thing to go.
+  @media (height < 36rem) {
+    :deep(.ui-input__hint) {
+      display: none;
+    }
   }
 
   &__error {

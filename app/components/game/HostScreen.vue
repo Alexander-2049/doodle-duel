@@ -23,9 +23,10 @@ const wallPlayers = computed(() =>
     .sort((a, b) => a.joinedAt - b.joinedAt),
 )
 const now = useServerNow()
-// Composables must run during setup, not lazily inside computed().
-const origin = useRequestURL().origin
-const joinUrl = computed(() => `${origin}/r/${props.code}`)
+// Phones cannot open "localhost": the server tells which address to show (domain, or the LAN IP).
+const { data: joinOriginData } = useFetch<{ origin: string }>('/api/join-origin', { server: false })
+const origin = computed(() => joinOriginData.value?.origin ?? window.location.origin)
+const joinUrl = computed(() => `${origin.value}/r/${props.code}`)
 const prettyUrl = computed(() => joinUrl.value.replace(/^https?:\/\//, ''))
 
 const byJoin = computed(() => [...participants.value].sort((a, b) => a.joinedAt - b.joinedAt))

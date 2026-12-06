@@ -41,6 +41,9 @@ export default defineNuxtConfig({
     mongoDbName: 'doodle-duel',
     // Joins per minute from one IP (NUXT_JOIN_RATE_LIMIT). Raise it for a bot load test from one machine.
     joinRateLimit: 20,
+    // Public address shown on the projector (NUXT_SITE_URL), e.g. https://doodle-duel.onrender.com.
+    // Empty: the address the host screen was opened with, or the LAN IP instead of localhost.
+    siteUrl: '',
   },
 
   typescript: {

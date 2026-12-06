@@ -45,20 +45,26 @@ function onBackdrop(event: MouseEvent) {
 .ui-sheet {
   width: min(100%, 34rem);
   max-width: 100%;
+  max-height: 92vh;
   max-height: 92dvh;
   padding: 0;
-  overflow-y: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
+
+  // A column: the header stays put and the content shares the height; whatever scrolls is inside the content
+  // (e.g. the avatar option grid), never the sheet itself, so action buttons stay on screen.
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    animation: sheet-up f.duration('slow') f.ease('emphasized');
+  }
+
   margin: auto auto 0;
   color: f.c('text');
   background: f.c('surface');
   border: 2px solid f.c('line');
   border-bottom: 0;
   border-radius: 1.25rem 1.25rem 0 0;
-
-  &[open] {
-    animation: sheet-up f.duration('slow') f.ease('emphasized');
-  }
 
   &::backdrop {
     background: rgb(20 20 30 / 45%);
@@ -72,8 +78,12 @@ function onBackdrop(event: MouseEvent) {
   }
 
   &__body {
-    display: grid;
-    gap: f.space(4);
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: clamp(f.space(2), 2dvh, f.space(4));
+    min-height: 0;
+    overflow: hidden auto; // last resort only, on tiny screens
     padding: f.space(4) f.space(4) max(f.space(5), env(safe-area-inset-bottom));
   }
 

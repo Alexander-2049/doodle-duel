@@ -2,6 +2,7 @@
 import type { HealthResponse } from '#shared/schemas/health'
 import { ROOM_CODE_REGEX, type CreateRoomResponse } from '#shared/schemas/room'
 
+definePageMeta({ layout: 'app' })
 useHead({ title: 'Doodle Duel · live drawing game' })
 
 const { data: health } = await useFetch<HealthResponse>('/api/health', { ignoreResponseError: true })
@@ -48,12 +49,14 @@ async function join() {
     <div class="home__cards">
       <UiCard taped :tilt="-1.2" class="home__card">
         <h2>Host a game</h2>
-        <p>Open it on the projector or TV. You get a room code and a QR for everyone.</p>
+        <p class="home__card-text">
+          Open it on the projector or TV. You get a room code and a QR for everyone.
+        </p>
         <UiButton size="lg" :seed="11" :loading="creating" @click="createGame">Create a game</UiButton>
         <p v-if="createError" class="home__error" role="alert">{{ createError }}</p>
       </UiCard>
 
-      <UiCard taped :tilt="1.4" class="home__card">
+      <UiCard taped :tilt="1.4" class="home__card home__card--join">
         <h2>Join a game</h2>
         <form class="home__join" @submit.prevent="join">
           <UiInput
@@ -92,15 +95,24 @@ async function join() {
 @use 'functions' as f;
 @use 'mixins' as m;
 
+$title-size: f.font-size('3xl');
+
 .home {
-  display: grid;
-  gap: f.space(7);
-  padding-block: f.space(5);
+  --title-size: #{$title-size};
+
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: clamp(f.space(3), 3.5dvh, f.space(7));
+  justify-content: space-evenly;
+  padding-block: clamp(f.space(1), 2dvh, f.space(5));
 
   &__title {
     max-width: 18ch;
-    margin: 0 0 f.space(4);
-    font-size: f.font-size('3xl');
+    margin: 0 0 clamp(f.space(2), 2dvh, f.space(4));
+
+    // Never taller than ~6% of the screen per line, so the hero leaves room for the cards on a phone.
+    font-size: min(var(--title-size), 5.2dvh);
   }
 
   &__mark {
@@ -109,29 +121,69 @@ async function join() {
 
   &__lead {
     max-width: 46ch;
+    margin: 0;
     font-size: f.font-size('lg');
     color: f.c('text-muted');
+
+    // Phones in portrait: the cards matter more than the pitch.
+    @media (width < 40rem) and (height < 52rem) {
+      font-size: f.font-size('md');
+    }
+
+    @media (width < 40rem) and (height < 52rem) {
+      display: none;
+    }
   }
 
   &__cards {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-    gap: f.space(7);
+    gap: clamp(f.space(4), 4dvh, f.space(7));
   }
 
   &__card {
     display: grid;
-    gap: f.space(3);
+    gap: clamp(f.space(2), 1.5dvh, f.space(3));
     align-content: start;
 
-    h2 {
+    h2,
+    p {
       margin: 0;
+    }
+
+    // A phone joins far more often than it hosts: the join card comes first there.
+    &--join {
+      @media (width < 40rem) {
+        order: -1;
+      }
+    }
+
+    &-text {
+      @media (height < 46rem) {
+        display: none;
+      }
+    }
+
+    // On a phone the host card is a single row: a title and the button.
+    @media (width < 40rem) and (height < 52rem) {
+      h2 {
+        font-size: min(#{f.font-size('xl')}, 4.5dvh);
+      }
+
+      &:not(.home__card--join) {
+        grid-template-columns: auto 1fr;
+        align-items: center;
+
+        :deep(.ui-button) {
+          white-space: nowrap;
+        }
+      }
     }
   }
 
   &__join {
     display: grid;
-    gap: f.space(4);
+    gap: clamp(f.space(2), 2dvh, f.space(4));
   }
 
   &__error {
@@ -140,6 +192,13 @@ async function join() {
 
   &__status {
     display: flex;
+    margin: 0;
+
+    // A projector-side detail; a phone needs the room for the cards.
+    @media (width < 40rem) and (height < 52rem) {
+      display: none;
+    }
+
     gap: f.space(2);
     align-items: center;
     font-size: f.font-size('sm');

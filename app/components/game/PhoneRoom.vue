@@ -107,7 +107,7 @@ const mood = computed(() => {
 
     <div v-if="me && !isDrawing && !isVoting" class="phone-room__me">
       <button type="button" class="phone-room__avatar" aria-label="Edit your avatar" @click="openEditor">
-        <AvatarImage :avatar="me.avatar" :mood="mood" size="8rem" />
+        <AvatarImage :avatar="me.avatar" :mood="mood" size="clamp(4rem, 14dvh, 8rem)" />
       </button>
       <p v-if="me.photoHidden" class="phone-room__hidden-note">
         The host hid your photo, everyone sees the drawn face.
@@ -223,11 +223,21 @@ const mood = computed(() => {
 @use 'functions' as f;
 
 .phone-room {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: f.space(5);
+  // Fills the phone shell: header, the current phase (takes the rest) and the role switch at the bottom.
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: clamp(f.space(2), 2dvh, f.space(5));
+  width: 100%;
   max-width: 28rem;
+  min-height: 0;
   margin-inline: auto;
+
+  // The phase takes the free height but never shrinks below its content (that would overlap the role switch);
+  // the canvas inside is what gives way.
+  > section {
+    flex: 1 0 auto;
+  }
 
   &__top {
     display: flex;
@@ -273,16 +283,11 @@ const mood = computed(() => {
     text-align: center;
   }
 
-  &__drawing {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: f.space(3);
-  }
-
+  &__drawing,
   &__voting {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: f.space(4);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(f.space(1), 1.5dvh, f.space(4));
   }
 
   &__delta {
@@ -356,7 +361,7 @@ const mood = computed(() => {
   }
 
   &__role {
-    min-height: 2.75rem;
+    min-height: clamp(2.25rem, 6dvh, 2.75rem);
     padding: 0 f.space(3);
     font: inherit;
     color: f.c('text');

@@ -58,7 +58,12 @@ function onTabKey(e: KeyboardEvent, i: number) {
   <div class="editor">
     <div class="editor__preview">
       <span :key="pulse" class="editor__pop">
-        <AvatarImage :avatar="avatar" :mood="moods[moodIndex]" size="9rem" label="Avatar preview" />
+        <AvatarImage
+          :avatar="avatar"
+          :mood="moods[moodIndex]"
+          size="clamp(4.5rem, 15dvh, 9rem)"
+          label="Avatar preview"
+        />
       </span>
       <UiButton size="sm" variant="secondary" :seed="61" @click="shuffle">🎲 shuffle</UiButton>
     </div>
@@ -175,12 +180,21 @@ function onTabKey(e: KeyboardEvent, i: number) {
 @use 'mixins' as m;
 
 .editor {
-  display: grid;
-  gap: f.space(4);
+  // Preview, tabs and the button keep their size; the option panel takes the rest of the sheet and is the only
+  // part that scrolls (the "Looks good!" button is always visible, nothing else moves by a few pixels).
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: clamp(f.space(2), 1.8dvh, f.space(4));
+  min-height: 0;
+
+  > :not(.editor__panel) {
+    flex: none;
+  }
 
   &__preview {
     display: grid;
-    gap: f.space(2);
+    gap: clamp(f.space(1), 1dvh, f.space(2));
     justify-items: center;
   }
 
@@ -196,15 +210,16 @@ function onTabKey(e: KeyboardEvent, i: number) {
   &__tabs {
     display: flex;
     gap: f.space(1);
-    overflow-x: auto;
   }
 
   &__tab {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
+    min-width: 0;
     min-height: 2.75rem;
-    padding: 0 f.space(2);
+    padding: 0 f.space(1);
     white-space: nowrap;
     font: inherit;
+    font-size: clamp(0.8rem, 3.7vw, 1rem);
     color: f.c('text');
     cursor: pointer;
     background: transparent;
@@ -221,10 +236,12 @@ function onTabKey(e: KeyboardEvent, i: number) {
     @include m.focus-ring;
   }
 
-  // Long option grids scroll inside the panel; the photo tab uses the sheet's own scroll.
-  &__panel:has(&__grid) {
-    max-height: 38dvh;
-    overflow-y: auto;
+  &__panel {
+    flex: 1 1 auto;
+    min-height: 7rem;
+    padding: 4px; // room for focus rings and the hover tilt, so they never cause a sideways scroll
+    margin: -4px;
+    overflow: hidden auto;
     overscroll-behavior: contain;
   }
 

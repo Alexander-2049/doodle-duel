@@ -27,7 +27,8 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node scripts/e2e-server.mjs',
-    env: { PORT: String(PORT) },
+    // All test browsers share one IP: lift the per-IP join limit (20/min) that protects production.
+    env: { PORT: String(PORT), NUXT_JOIN_RATE_LIMIT: '500' },
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
