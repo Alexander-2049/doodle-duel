@@ -43,6 +43,9 @@ The checklist is updated as features land. Every step is documented in [`changes
 ---
 
 ## Project documentation
+- [`docs/spec.md`](docs/spec.md): product specification (roles, rules, user journeys, acceptance criteria)
+- [`docs/architecture.md`](docs/architecture.md): architecture diagrams, data model, WebSocket protocol
+- [`docs/adr/`](docs/adr/README.md): architecture decision records
 - [`changes/`](changes/README.md): step-by-step development log (what was added, changed and verified, with screenshots)
 
 ## Deployment & services

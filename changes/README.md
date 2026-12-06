@@ -14,4 +14,5 @@ them in chronological order.
 
 | # | Step | Details | Commits |
 |---|------|---------|---------|
-| 00 | Repository setup: separate git repo, README with the course requirements checklist, development log | [00-repository-setup.md](00-repository-setup.md) | _next step_ |
+| 00 | Repository setup: separate git repo, README with the course requirements checklist, development log | [00-repository-setup.md](00-repository-setup.md) | `910a6c8` |
+| 01 | Specification, architecture diagrams, ADRs | [01-specification.md](01-specification.md) | _next step_ |
