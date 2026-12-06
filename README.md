@@ -44,6 +44,7 @@ The checklist is updated as features land. Every step is documented in [`changes
 ---
 
 ## Project documentation
+- [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md): instructions for AI coding agents (workflow, rules, definition of done)
 - [`docs/spec.md`](docs/spec.md): product specification (roles, rules, user journeys, acceptance criteria)
 - [`docs/architecture.md`](docs/architecture.md): architecture diagrams, data model, WebSocket protocol
 - [`docs/adr/`](docs/adr/README.md): architecture decision records

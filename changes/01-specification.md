@@ -65,3 +65,9 @@ The author's feedback on the first draft added these requirements:
 | **Authorship** “Made by Aleksandrs Ahiļčenoks” in the footer/about and `<meta name="author">` | spec §5 |
 | **No Docker**: real `mongod` via mongodb-memory-server for dev and tests (Docker would need BIOS virtualisation changes) | [ADR-0002](../docs/adr/0002-database-mongodb.md) |
 | ER diagram: avatar config on participants/users, new `avatarPhotos` collection | [architecture §4](../docs/architecture.md#4-data-model-mongodb) |
+
+## Revision 2: agent instructions
+| File | Purpose |
+|---|---|
+| [`AGENTS.md`](../AGENTS.md) | Cross-tool instructions for AI coding agents: project summary, the mandatory work loop (plan → implement → verify → requirements check → changes log → commit), architecture rules, don'ts (no weakening tests, no secrets, no Docker, no force-push/deploy without approval), definition of done. Commands are added in step 02. |
+| [`CLAUDE.md`](../CLAUDE.md) | Imports `AGENTS.md` (`@AGENTS.md`) plus a few Claude Code specifics, so there is one source of truth |
