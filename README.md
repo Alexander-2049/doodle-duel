@@ -9,14 +9,14 @@ draws on the given theme, and votes in head‑to‑head duels. The server runs t
 
 Final project for the **Web Programming** course (TSI, 7th semester).
 
-|                     |                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------- |
-| Framework           | Nuxt 4 (Vue 3, SSR) + Nitro (REST API + WebSocket)                                                    |
-| Database            | MongoDB (NoSQL)                                                                                       |
-| Styles              | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors)                               |
-| Tests               | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright                                   |
-| Avatars, UI details | DiceBear Open Peeps (CC0), sharp (photo re-encoding), rough.js, uqr (QR codes), GSAP, canvas-confetti |
-| Hosting (planned)   | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services)   |
+|                     |                                                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework           | Nuxt 4 (Vue 3, SSR) + Nitro (REST API + WebSocket)                                                                                              |
+| Database            | MongoDB (NoSQL)                                                                                                                                 |
+| Styles              | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors)                                                                         |
+| Tests               | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright                                                                             |
+| Avatars, UI details | DiceBear Open Peeps (CC0), sharp (photo re-encoding), rough.js, uqr (QR codes), GSAP (free “Standard no-charge” licence), canvas-confetti (ISC) |
+| Hosting (planned)   | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services)                                             |
 
 ---
 
@@ -30,7 +30,7 @@ Final project for the **Web Programming** course (TSI, 7th semester).
 
 ### Project guidelines
 
-- [ ] 1. Build a **dynamic web application** using the technologies, practices and tools learned during the course.
+- [x] 1. Build a **dynamic web application** using the technologies, practices and tools learned during the course.
 - [x] 2. Use a **framework** of choice (e.g. Django, Spring, Symfony, Angular, …). Chosen: Nuxt 4.
 - [x] 3. Implement at least **5 dynamic elements**.
 - [x] 4. Use **advanced stylesheet techniques**, e.g. SASS.

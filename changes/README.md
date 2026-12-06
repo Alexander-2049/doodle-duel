@@ -20,4 +20,5 @@ them in chronological order.
 | 03  | Design system “sketchbook”: SCSS tokens/functions/mixins, PostCSS, rough.js components, themes, host layouts by aspect ratio  | [03-design-system.md](03-design-system.md)       | `ff3cc8e`                       |
 | 04  | Rooms & live lobby: REST `/api/rooms`, WebSocket `/_ws`, RoomManager, host screen with QR, joining from phones, Start         | [04-rooms-and-lobby.md](04-rooms-and-lobby.md)   | `d5c4fd7`                       |
 | 05  | Avatar editor + photo face: DiceBear Open Peeps options, cropper, sharp re-encoding without EXIF, host moderation             | [05-avatar-editor.md](05-avatar-editor.md)       | `e4913e3`                       |
-| 06  | Drawing: phone canvas (Pointer Events), validated stroke batches over WebSocket, live wall on the projector, MongoDB drawings | [06-drawing.md](06-drawing.md)                   | _next step_                     |
+| 06  | Drawing: phone canvas (Pointer Events), validated stroke batches over WebSocket, live wall on the projector, MongoDB drawings | [06-drawing.md](06-drawing.md)                   | `6fc4973`                       |
+| 07  | Game loop: server phase timers, duels on phones, scoring, animated leaderboard, rare-event choreography, host controls        | [07-game-loop.md](07-game-loop.md)               | _next step_                     |
