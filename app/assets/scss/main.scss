@@ -1,0 +1,87 @@
+// Global styles: imported once from nuxt.config.ts.
+@use 'sass:map';
+@use 'tokens' as t;
+@use 'functions' as f;
+@use 'mixins' as m;
+@use 'themes';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: map.get(t.$font-family, 'ui');
+  font-size: 100%;
+  line-height: 1.5;
+  color: f.c('text');
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  margin: 0;
+
+  @include m.paper;
+
+  transition:
+    background-color f.duration('slow') f.ease('standard'),
+    color f.duration('slow') f.ease('standard');
+}
+
+h1,
+h2,
+h3,
+.hand {
+  font-family: map.get(t.$font-family, 'hand');
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+h1 {
+  font-size: f.font-size('2xl');
+}
+
+h2 {
+  font-size: f.font-size('xl');
+}
+
+h3 {
+  font-size: f.font-size('lg');
+}
+
+p {
+  margin-block: 0 f.space(4);
+}
+
+a {
+  color: f.c('accent-2');
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+code,
+kbd {
+  font-family: map.get(t.$font-family, 'mono');
+  font-size: 0.9em;
+}
+
+:focus-visible {
+  @include m.focus-ring;
+}
+
+::selection {
+  background: f.c('highlight');
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+.visually-hidden {
+  @include m.visually-hidden;
+}

@@ -13,7 +13,8 @@ test('home page renders, talks to the API and shows the author', async ({ page }
   page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()))
 
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Doodle Duel' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Doodle Duel home' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Duel it.')
   await expect(page.getByTestId('health')).toHaveAttribute('data-status', 'ok')
   await expect(page.getByText('Aleksandrs Ahiļčenoks')).toBeVisible()
   expect(errors).toEqual([])

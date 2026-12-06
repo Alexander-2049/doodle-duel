@@ -12,8 +12,9 @@ them in chronological order.
 > A commit cannot contain its own hash, so the **Commits** column for a step is filled in
 > by the commit of the next step.
 
-| #   | Step                                                                                                 | Details                                          | Commits                         |
-| --- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------- |
-| 00  | Repository setup: separate git repo, README with the course requirements checklist, development log  | [00-repository-setup.md](00-repository-setup.md) | `910a6c8`                       |
-| 01  | Specification, architecture diagrams, ADRs                                                           | [01-specification.md](01-specification.md)       | `2217040`, `ccd7629`, `e074240` |
-| 02  | Walking skeleton: Nuxt 4, MongoDB without Docker, `/api/health`, lint/typecheck/tests/E2E, CI, hooks | [02-walking-skeleton.md](02-walking-skeleton.md) | _next step_                     |
+| #   | Step                                                                                                                         | Details                                          | Commits                         |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------- |
+| 00  | Repository setup: separate git repo, README with the course requirements checklist, development log                          | [00-repository-setup.md](00-repository-setup.md) | `910a6c8`                       |
+| 01  | Specification, architecture diagrams, ADRs                                                                                   | [01-specification.md](01-specification.md)       | `2217040`, `ccd7629`, `e074240` |
+| 02  | Walking skeleton: Nuxt 4, MongoDB without Docker, `/api/health`, lint/typecheck/tests/E2E, CI, hooks                         | [02-walking-skeleton.md](02-walking-skeleton.md) | `4a7e5a1`                       |
+| 03  | Design system “sketchbook”: SCSS tokens/functions/mixins, PostCSS, rough.js components, themes, host layouts by aspect ratio | [03-design-system.md](03-design-system.md)       | _next step_                     |

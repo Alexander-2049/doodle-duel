@@ -1,30 +1,41 @@
 <template>
   <div class="layout">
+    <header class="layout__header">
+      <NuxtLink to="/" class="layout__home" aria-label="Doodle Duel home"><AppLogo size="sm" /></NuxtLink>
+      <UiThemeToggle />
+    </header>
     <main class="layout__main">
       <slot />
     </main>
-    <footer class="layout__footer">
-      Made by <strong>Aleksandrs Ahiļčenoks</strong> · TSI Web Programming
-    </footer>
+    <AppFooter />
   </div>
 </template>
 
 <style scoped lang="scss">
+@use 'functions' as f;
+
 .layout {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  font-family: system-ui, sans-serif;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: f.space(3) f.fluid(16px, 48px);
+  }
+
+  &__home {
+    text-decoration: none;
+  }
 
   &__main {
     flex: 1;
-    padding: 2rem;
-  }
-
-  &__footer {
-    padding: 1rem 2rem;
-    font-size: 0.875rem;
-    opacity: 0.7;
+    width: 100%;
+    max-width: 72rem;
+    padding: f.space(4) f.fluid(16px, 48px);
+    margin-inline: auto;
   }
 }
 </style>

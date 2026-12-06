@@ -1,0 +1,58 @@
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:list';
+@use 'tokens' as t;
+
+@function space($key) {
+  @if not map.has-key(t.$space, '#{$key}') {
+    @error 'Unknown space token `#{$key}`.';
+  }
+
+  @return map.get(t.$space, '#{$key}');
+}
+
+@function radius($key) {
+  @return map.get(t.$radius, $key);
+}
+
+@function marker($name) {
+  @if not map.has-key(t.$markers, $name) {
+    @error 'Unknown marker colour `#{$name}`.';
+  }
+
+  @return map.get(t.$markers, $name);
+}
+
+/// Theme colour as a CSS custom property, so it follows the active theme.
+@function c($name) {
+  @return var(--c-#{$name});
+}
+
+@function duration($key) {
+  @return var(--motion-#{$key});
+}
+
+@function ease($key) {
+  @return map.get(t.$motion-easing, $key);
+}
+
+@function z($key) {
+  @return map.get(t.$z, $key);
+}
+
+/// Fluid value between two sizes for viewport widths 360px → 1920px.
+@function fluid($min, $max, $from: 360px, $to: 1920px) {
+  $slope: math.div($max - $min, $to - $from);
+  $base: $min - $slope * $from;
+
+  @return clamp(#{$min}, #{$base} + #{$slope * 100}vw, #{$max});
+}
+
+/// Fluid font size from the type scale, converted from rem to px for the slope maths.
+@function font-size($key) {
+  $pair: map.get(t.$font-size, $key);
+  $min: math.div(list.nth($pair, 1), 1rem) * 16px;
+  $max: math.div(list.nth($pair, 2), 1rem) * 16px;
+
+  @return fluid($min, $max);
+}

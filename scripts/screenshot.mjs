@@ -1,5 +1,5 @@
 // Captures documentation screenshots into changes/assets.
-// Usage: node scripts/screenshot.mjs <url> <out.png> [viewport=4x3|16x9|21x9|16x10|portrait|phone] [--full]
+// Usage: node scripts/screenshot.mjs <url> <out.png> [viewport=4x3|16x9|21x9|16x10|portrait|phone] [--full] [--theme=chalkboard]
 import { chromium, devices } from '@playwright/test'
 
 const [url, out, vp = '4x3', ...flags] = process.argv.slice(2)
@@ -17,6 +17,8 @@ const viewports = {
 }
 const browser = await chromium.launch()
 const context = await browser.newContext({ ...(viewports[vp] ?? viewports['4x3']), colorScheme: 'light' })
+const theme = flags.find((f) => f.startsWith('--theme='))?.split('=')[1]
+if (theme) await context.addCookies([{ name: 'dd-theme', value: theme, url: new URL(url).origin }])
 const page = await context.newPage()
 await page.goto(url, { waitUntil: 'networkidle' })
 await page.waitForTimeout(Number(process.env.SHOT_DELAY ?? 800))

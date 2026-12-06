@@ -1,9 +1,22 @@
+import { fileURLToPath } from 'node:url'
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
   modules: ['@nuxt/eslint'],
+
+  css: ['@fontsource-variable/caveat', '@fontsource-variable/nunito', '~/assets/scss/main.scss'],
+
+  vite: {
+    css: {
+      preprocessorOptions: {
+        // Components can `@use 'functions' as f;` / `@use 'mixins' as m;` without relative paths.
+        scss: { loadPaths: [fileURLToPath(new URL('./app/assets/scss', import.meta.url))] },
+      },
+    },
+  },
 
   app: {
     head: {

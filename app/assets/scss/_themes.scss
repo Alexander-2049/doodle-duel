@@ -1,0 +1,50 @@
+@use 'sass:map';
+@use 'sass:meta';
+@use 'tokens' as t;
+
+@mixin theme-vars($name) {
+  @each $key, $value in map.get(t.$themes, $name) {
+    --c-#{$key}: #{$value};
+  }
+}
+
+:root {
+  @include theme-vars('paper');
+
+  color-scheme: light;
+
+  @each $name, $value in t.$markers {
+    --marker-#{$name}: #{$value};
+  }
+
+  @each $name, $value in t.$motion-duration {
+    --motion-#{$name}: #{$value};
+  }
+
+  @each $name, $value in t.$font-family {
+    --font-#{$name}: #{meta.inspect($value)};
+  }
+}
+
+// Dark theme = a chalkboard. Chosen explicitly (cookie) or by the OS when no choice was made.
+:root[data-theme='chalkboard'] {
+  @include theme-vars('chalkboard');
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    @include theme-vars('chalkboard');
+
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @each $name, $value in t.$motion-duration {
+      --motion-#{$name}: 1ms;
+    }
+  }
+}

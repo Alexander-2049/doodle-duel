@@ -33,8 +33,8 @@ Final project for the **Web Programming** course (TSI, 7th semester).
 - [ ] 1. Build a **dynamic web application** using the technologies, practices and tools learned during the course.
 - [x] 2. Use a **framework** of choice (e.g. Django, Spring, Symfony, Angular, …). Chosen: Nuxt 4.
 - [ ] 3. Implement at least **5 dynamic elements**.
-- [ ] 4. Use **advanced stylesheet techniques**, e.g. SASS.
-- [ ] 5. Use the learned tools: **style preprocessors and postprocessors**.
+- [x] 4. Use **advanced stylesheet techniques**, e.g. SASS.
+- [x] 5. Use the learned tools: **style preprocessors and postprocessors**.
 - [ ] 6. Use a **database** of choice (preferably SQL/NoSQL from the course).
   - [ ] 6.1. Use **NoSQL** (bonus points). Chosen: MongoDB.
   - 6.2. Text databases and SQLite count as minimum complexity (not used).

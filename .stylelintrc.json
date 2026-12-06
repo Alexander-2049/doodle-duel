@@ -1,8 +1,12 @@
 {
-  "extends": ["stylelint-config-standard-scss", "stylelint-config-recommended-vue/scss"],
+  "extends": [
+    "stylelint-config-standard-scss",
+    "stylelint-config-recommended-vue/scss"
+  ],
   "rules": {
     "selector-class-pattern": null,
     "scss/dollar-variable-pattern": null,
-    "no-descending-specificity": null
+    "no-descending-specificity": null,
+    "declaration-block-no-redundant-longhand-properties": null
   }
 }

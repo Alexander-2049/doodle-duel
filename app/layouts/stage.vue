@@ -1,0 +1,27 @@
+<!-- Bare full-screen layout for the host screen; the author credit stays as a tiny corner note. -->
+<template>
+  <div class="stage-layout">
+    <slot />
+    <p class="stage-layout__credit">Doodle Duel · by Aleksandrs Ahiļčenoks</p>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@use 'functions' as f;
+
+.stage-layout {
+  position: relative;
+  min-height: 100dvh;
+
+  &__credit {
+    position: fixed;
+    right: f.space(3);
+    bottom: f.space(1);
+    margin: 0;
+    font-size: f.font-size('xs');
+    color: f.c('text-muted');
+    pointer-events: none;
+    opacity: 0.7;
+  }
+}
+</style>

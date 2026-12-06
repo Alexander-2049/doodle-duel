@@ -1,3 +1,7 @@
+<script setup lang="ts">
+useThemeHead()
+</script>
+
 <template>
   <NuxtRouteAnnouncer />
   <NuxtLayout>
