@@ -62,6 +62,11 @@ export default defineWebSocketHandler({
         manager.send(peer, { t: 'error', code: 'not_attached', message: 'Say hello first.' })
         return
       }
+      if (msg.t === 'draw') {
+        if (ctx.who.kind !== 'participant') throw new RoomError('not_participant', 403, 'Only players draw.')
+        manager.draw(ctx.code, ctx.who.id, msg.round, msg.op)
+        return
+      }
       if (msg.t === 'role') {
         if (ctx.who.kind !== 'participant')
           throw new RoomError('not_participant', 403, 'Only participants have roles.')

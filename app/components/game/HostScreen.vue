@@ -2,7 +2,15 @@
 /** The projector screen: lobby with live participants, QR, start button; later the game itself. */
 const props = defineProps<{ code: string }>()
 
-const { status, participants, phase, lastError, send, rtt } = useRoomSocket(props.code, 'host')
+const socket = useRoomSocket(props.code, 'host')
+const { status, participants, phase, lastError, send, rtt } = socket
+const { byPlayer } = useLiveDrawings(socket)
+/** Everyone who is a player now, or already drew something this round (then switched role). */
+const wallPlayers = computed(() =>
+  [...participants.value]
+    .filter((p) => p.role === 'player' || (byPlayer.get(p.id)?.strokes.length ?? 0) > 0)
+    .sort((a, b) => a.joinedAt - b.joinedAt),
+)
 const now = useServerNow()
 // Composables must run during setup, not lazily inside computed().
 const origin = useRequestURL().origin
@@ -79,6 +87,20 @@ function end() {
           </TransitionGroup>
         </div>
 
+        <div v-else-if="phase?.status === 'drawing'" :key="`draw-${phase.round}`" class="hs-draw">
+          <div class="hs-draw__brief">
+            <p class="hand hs-draw__label">round {{ phase.round }} / {{ phase.totalRounds }} · draw</p>
+            <h1 class="hs-draw__prompt">{{ phase.prompt }}</h1>
+            <UiPencilTimer
+              v-if="phase.durationMs"
+              :remaining-ms="remaining"
+              :total-ms="phase.durationMs"
+              class="hs-draw__timer"
+            />
+          </div>
+          <LiveWall :players="wallPlayers" :drawings="byPlayer" class="hs-draw__wall" />
+        </div>
+
         <div v-else-if="phase && phase.status !== 'finished'" key="round" class="hs-round">
           <p class="hand hs-round__label">round {{ phase.round }} / {{ phase.totalRounds }}</p>
           <h1 class="hs-round__prompt">«{{ phase.prompt }}»</h1>
@@ -88,7 +110,7 @@ function end() {
             :total-ms="phase.durationMs"
             class="hs-round__timer"
           />
-          <p class="hs-round__note">The live drawing wall arrives in the next build step.</p>
+          <p class="hs-round__note">Duels and results arrive in the next build step.</p>
         </div>
 
         <div v-else key="finished" class="hs-round">
@@ -181,6 +203,41 @@ function end() {
     padding: f.space(3) 0 0;
     margin: 0;
     list-style: none;
+  }
+}
+
+.hs-draw {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+
+  // The wall's size must come from the stage, never from its tiles (useFitGrid would feed back into itself).
+  grid-template-columns: minmax(0, 1fr);
+  gap: f.space(4);
+  height: 100%;
+
+  &__brief {
+    display: flex;
+    flex-wrap: wrap;
+    gap: f.space(2) f.space(5);
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__label {
+    margin: 0;
+    font-size: f.font-size('lg');
+    color: f.c('text-muted');
+  }
+
+  &__prompt {
+    margin: 0;
+    font-size: f.font-size('2xl');
+
+    @include m.highlight;
+  }
+
+  &__timer {
+    width: min(36cqw, 26rem);
   }
 }
 

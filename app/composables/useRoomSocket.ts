@@ -1,4 +1,5 @@
 import type { PublicParticipant } from '#shared/schemas/room'
+import type { DrawingView } from '#shared/schemas/drawing'
 import { ServerMessageSchema, type ClientMessage, type Phase, type Snapshot } from '#shared/schemas/ws'
 
 export type SocketStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed'
@@ -12,6 +13,10 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
   const snapshot = shallowRef<Snapshot | null>(null)
   const participants = shallowRef<PublicParticipant[]>([])
   const phase = shallowRef<Phase | null>(null)
+  /** Drawings of the current round from the latest snapshot; live edits arrive as `draw` messages. */
+  const drawings = shallowRef<DrawingView[]>([])
+  /** Increments with every snapshot, so views can re-sync after a reconnect. */
+  const snapshotVersion = ref(0)
   const lastError = ref<{ code: string; message: string } | null>(null)
   const clock = useServerClock()
 
@@ -51,6 +56,8 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
           snapshot.value = msg.snapshot
           participants.value = msg.snapshot.participants
           phase.value = msg.snapshot.phase
+          drawings.value = msg.snapshot.drawings
+          snapshotVersion.value++
           clock.sample(Date.now(), msg.snapshot.serverTime)
           break
         case 'participants':
@@ -116,5 +123,16 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
     stop()
   })
 
-  return { status, snapshot, participants, phase, lastError, send, onMessage, rtt: clock.rtt }
+  return {
+    status,
+    snapshot,
+    participants,
+    phase,
+    drawings,
+    snapshotVersion,
+    lastError,
+    send,
+    onMessage,
+    rtt: clock.rtt,
+  }
 }

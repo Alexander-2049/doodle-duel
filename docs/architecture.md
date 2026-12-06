@@ -179,23 +179,23 @@ Unique index `(roundId, voterId, pairKey)` makes double voting impossible even u
 
 All messages are JSON `{ "t": "<type>", ... }`, validated with a Zod discriminated union on both sides.
 
-| Direction | Type             | Purpose                                                       |
-| --------- | ---------------- | ------------------------------------------------------------- |
-| C→S       | `hello`          | authenticate with room code + participant/host token          |
-| C→S       | `stroke`         | batch of points for one stroke (~every 50 ms while drawing)   |
-| C→S       | `undo` / `clear` | edit own drawing                                              |
-| C→S       | `vote`           | winner of an assigned duel                                    |
-| C→S       | `role`           | switch player / voter / spectator                             |
-| C→S       | `host`           | `start`, `pause`, `resume`, `skip`, `end`, `hide` (host only) |
-| C→S       | `ping`           | latency measurement                                           |
-| S→C       | `snapshot`       | full room state (on connect/reconnect)                        |
-| S→C       | `phase`          | phase change with `endsAt`                                    |
-| S→C       | `participants`   | join/leave/role changes                                       |
-| S→C       | `stroke`         | stroke relayed to screens (throttled)                         |
-| S→C       | `duel`           | next duel for this voter                                      |
-| S→C       | `results`        | round winners + leaderboard                                   |
-| S→C       | `hud`            | metrics, once per second (screens only)                       |
-| S→C       | `pong` / `error` |                                                               |
+| Direction | Type             | Purpose                                                                                                                |
+| --------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| C→S       | `hello`          | authenticate with room code + participant/host token                                                                   |
+| C→S       | `draw`           | drawing edit for a round: `add` (start/append a stroke, ≤ 64 points), `undo`, `clear`; sent every ~50 ms while drawing |
+| C→S       | `vote`           | winner of an assigned duel                                                                                             |
+| C→S       | `role`           | switch player / voter / spectator                                                                                      |
+| C→S       | `moderate`       | host hides/shows a participant's photo face                                                                            |
+| C→S       | `host`           | `start`, `pause`, `resume`, `skip`, `end`, `hide` (host only)                                                          |
+| C→S       | `ping`           | latency measurement                                                                                                    |
+| S→C       | `snapshot`       | full room state (on connect/reconnect), incl. the current round's drawings (all for the host, own for a player)        |
+| S→C       | `phase`          | phase change with `endsAt`                                                                                             |
+| S→C       | `participants`   | join/leave/role changes                                                                                                |
+| S→C       | `draw`           | validated drawing edits relayed to host screens, batched every ~40 ms                                                  |
+| S→C       | `duel`           | next duel for this voter                                                                                               |
+| S→C       | `results`        | round winners + leaderboard                                                                                            |
+| S→C       | `hud`            | metrics, once per second (screens only)                                                                                |
+| S→C       | `pong` / `error` |                                                                                                                        |
 
 ## 6. One round, end to end
 

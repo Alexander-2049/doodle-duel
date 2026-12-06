@@ -200,9 +200,10 @@ function onTabKey(e: KeyboardEvent, i: number) {
   }
 
   &__tab {
-    flex: none;
+    flex: 1 0 auto;
     min-height: 2.75rem;
-    padding: 0 f.space(3);
+    padding: 0 f.space(2);
+    white-space: nowrap;
     font: inherit;
     color: f.c('text');
     cursor: pointer;

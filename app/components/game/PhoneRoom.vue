@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import type { AvatarConfig } from '#shared/schemas/avatar'
+import type { DrawOp } from '#shared/schemas/drawing'
 import type { ParticipantRole } from '#shared/schemas/room'
 
 /** The participant's live view on a phone (lobby & phases). */
 const props = defineProps<{ code: string; participantId: string }>()
 
-const { status, participants, phase, lastError, send, rtt } = useRoomSocket(props.code, 'participant')
+const { status, participants, phase, drawings, snapshotVersion, lastError, send, rtt } = useRoomSocket(
+  props.code,
+  'participant',
+)
 const now = useServerNow()
 
 const me = computed(() => participants.value.find((p) => p.id === props.participantId))
@@ -41,6 +45,18 @@ async function saveAvatar() {
   }
 }
 
+// ---- Drawing ----
+const isDrawing = computed(() => phase.value?.status === 'drawing' && me.value?.role === 'player')
+const myStrokes = computed(
+  () => drawings.value.find((d) => d.participantId === props.participantId)?.strokes ?? [],
+)
+const timeUp = computed(() => isDrawing.value && remaining.value <= 0)
+const canvasRef = ref<{ reset: (strokes: typeof myStrokes.value) => void } | null>(null)
+watch(snapshotVersion, () => canvasRef.value?.reset(myStrokes.value)) // reconnect: server copy wins
+function onDraw(op: DrawOp) {
+  if (phase.value) send({ t: 'draw', round: phase.value.round, op })
+}
+
 const mood = computed(() => {
   if (!phase.value || phase.value.status === 'lobby') return 'happy' as const
   if (phase.value.status === 'drawing') return 'focused' as const
@@ -55,7 +71,7 @@ const mood = computed(() => {
       <ConnectionBadge :status="status" :rtt="rtt" />
     </header>
 
-    <div v-if="me" class="phone-room__me">
+    <div v-if="me && !isDrawing" class="phone-room__me">
       <button type="button" class="phone-room__avatar" aria-label="Edit your avatar" @click="openEditor">
         <AvatarImage :avatar="me.avatar" :mood="mood" size="8rem" />
       </button>
@@ -82,11 +98,22 @@ const mood = computed(() => {
         <p>Thanks for playing. Check the big screen for the final podium.</p>
       </section>
 
+      <section v-else-if="isDrawing" :key="`draw-${phase.round}`" class="phone-room__drawing">
+        <div class="phone-room__brief">
+          <p class="phone-room__round hand">round {{ phase.round }} / {{ phase.totalRounds }} · draw:</p>
+          <h1 class="phone-room__prompt">{{ phase.prompt }}</h1>
+          <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
+        </div>
+        <DrawCanvas ref="canvasRef" :initial="myStrokes" :disabled="timeUp" @op="onDraw" />
+      </section>
+
       <section v-else :key="`${phase.status}-${phase.round}`" class="phone-room__panel">
         <p class="phone-room__round hand">round {{ phase.round }} / {{ phase.totalRounds }}</p>
         <h1 class="phone-room__headline">{{ phase.prompt }}</h1>
         <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
-        <p class="phone-room__note">The drawing canvas arrives in the next build step.</p>
+        <p v-if="phase.status === 'drawing'" class="phone-room__note">
+          Players are drawing right now. Watch the big screen, the duels start soon!
+        </p>
       </section>
     </Transition>
 
@@ -118,6 +145,7 @@ const mood = computed(() => {
 
 .phone-room {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: f.space(5);
   max-width: 28rem;
   margin-inline: auto;
@@ -164,6 +192,24 @@ const mood = computed(() => {
 
   &__panel {
     text-align: center;
+  }
+
+  &__drawing {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: f.space(3);
+  }
+
+  &__brief {
+    display: grid;
+    gap: f.space(1);
+    text-align: center;
+  }
+
+  &__prompt {
+    margin: 0;
+    font-size: f.font-size('xl');
+    line-height: 1.1;
   }
 
   &__headline {

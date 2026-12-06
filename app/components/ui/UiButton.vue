@@ -114,9 +114,7 @@ const fills: Record<string, string | undefined> = {
     filter: grayscale(0.9) opacity(0.55);
   }
 
-  &:focus-visible {
-    @include m.focus-ring;
-  }
+  @include m.focus-ring;
 
   &__scribble {
     width: 1.1em;

@@ -2,6 +2,9 @@ import type { Peer } from 'crossws'
 import type { ParticipantRole, PublicParticipant, RoomSettings } from '#shared/schemas/room'
 import type { AvatarConfig } from '#shared/schemas/avatar'
 import type { ServerMessage, Snapshot } from '#shared/schemas/ws'
+import { DRAWING_LIMITS, type DrawOp } from '#shared/schemas/drawing'
+import type { DrawingsRepository } from '../repositories/drawings'
+import { DrawingBoard } from './drawing-board'
 import { generateRoomCode } from '../domain/room-code'
 import {
   addParticipant,
@@ -34,6 +37,8 @@ interface LiveRoom {
   /** Serialises mutations so concurrent REST/WS requests cannot overwrite each other. */
   chain: Promise<unknown>
   disconnectTimers: Map<string, ReturnType<typeof setTimeout>>
+  /** Drawings of the current round (null in the lobby and after the game). */
+  board: DrawingBoard | null
 }
 
 export class RoomError extends Error {
@@ -48,6 +53,7 @@ export class RoomError extends Error {
 
 export interface RoomManagerDeps {
   repo: () => Promise<RoomsRepository>
+  drawings: () => Promise<DrawingsRepository>
   now?: () => number
   rng?: () => number
   newId?: () => string
@@ -86,14 +92,39 @@ export class RoomManager {
       ...state,
       participants: state.participants.map((p) => ({ ...p, connected: false })),
     }
+    const live = this.newLiveRoom(fresh)
+    if (live.board)
+      live.board.preload(await (await this.deps.drawings()).findRound(live.board.game, live.board.round))
+    const winner = this.rooms.get(code)
+    if (winner) {
+      void live.board?.close()
+      return winner
+    }
+    this.rooms.set(code, live)
+    return live
+  }
+
+  private newLiveRoom(state: RoomState): LiveRoom {
     const live: LiveRoom = {
-      state: fresh,
+      state,
       connections: new Map(),
       chain: Promise.resolve(),
       disconnectTimers: new Map(),
+      board: null,
     }
-    this.rooms.set(code, this.rooms.get(code) ?? live)
-    return this.rooms.get(code)!
+    live.board = this.boardFor(live)
+    return live
+  }
+
+  /** A drawing board exists from round 1 until the game is finished. */
+  private boardFor(room: LiveRoom): DrawingBoard | null {
+    const { state } = room
+    if (state.round < 1 || state.status === 'lobby' || state.status === 'finished') return null
+    return new DrawingBoard({ roomCode: state.code, roomCreatedAt: state.createdAt }, state.round, {
+      repo: this.deps.drawings,
+      relay: (message) => this.broadcast(room, message, (who) => who.kind === 'host'),
+      onError: (err) => console.error('[drawings] save failed', err),
+    })
   }
 
   async getState(code: string): Promise<RoomState | null> {
@@ -133,12 +164,7 @@ export class RoomManager {
       })
       try {
         await repo.insert(state)
-        this.rooms.set(state.code, {
-          state,
-          connections: new Map(),
-          chain: Promise.resolve(),
-          disconnectTimers: new Map(),
-        })
+        this.rooms.set(state.code, this.newLiveRoom(state))
         return state
       } catch (err) {
         if (!(err instanceof DuplicateRoomCodeError)) throw err
@@ -206,6 +232,39 @@ export class RoomManager {
     await this.mutate(code, (state) => ({ state: endGame(state), result: undefined }))
   }
 
+  /**
+   * A drawing edit from a player. Not a room mutation: it changes only the round's drawing board,
+   * which batches the relay to host screens and the writes to MongoDB.
+   */
+  draw(code: string, participantId: string, round: number, op: DrawOp): void {
+    const room = this.rooms.get(code)
+    const { state } = room ?? {}
+    if (!room || !state) throw new RoomError('room_not_found', 404, 'Room not found.')
+    if (state.status !== 'drawing' || !room.board || round !== state.round) {
+      throw new RoomError('not_drawing_now', 409, 'Pencils down: this round is not in the drawing phase.')
+    }
+    if (state.phaseEndsAt !== null && this.now() > state.phaseEndsAt + DRAWING_LIMITS.lateGraceMs) {
+      throw new RoomError('time_is_up', 409, "Time's up for this round!")
+    }
+    const me = state.participants.find((p) => p.id === participantId)
+    if (me?.role !== 'player') throw new RoomError('not_a_player', 403, 'Switch to "play" to draw.')
+    const r = room.board.apply(participantId, op)
+    if (!r.ok) {
+      const messages = {
+        too_many_strokes: 'That is a lot of strokes! Undo some to keep drawing.',
+        stroke_too_long: 'That stroke is too long, lift the pencil and continue.',
+        drawing_too_big: 'Your drawing is full, undo some strokes.',
+        stroke_changed: 'This stroke cannot be changed.',
+      } as const
+      throw new RoomError(r.error, 422, messages[r.error])
+    }
+  }
+
+  /** Waits until pending drawings are saved (tests, shutdown). */
+  async flushDrawings(code: string): Promise<void> {
+    await this.rooms.get(code)?.board?.flush()
+  }
+
   // ---- Connections ----------------------------------------------------------
 
   /** Authenticates a socket by its cookie token and attaches it to the room. */
@@ -271,6 +330,18 @@ export class RoomManager {
   // ---- Broadcasting ---------------------------------------------------------
 
   private afterChange(room: LiveRoom, previous: RoomState): void {
+    if (
+      previous.round !== room.state.round ||
+      room.state.status === 'finished' ||
+      room.state.status === 'lobby'
+    ) {
+      if (room.board && (room.board.round !== room.state.round || room.state.status === 'finished')) {
+        const old = room.board
+        room.board = null
+        void old.close().catch((err: unknown) => console.error('[drawings] final save failed', err))
+      }
+      room.board ??= this.boardFor(room)
+    }
     if (previous.participants !== room.state.participants) {
       this.broadcast(room, { t: 'participants', participants: this.publicParticipants(room.state) })
     }
@@ -298,14 +369,15 @@ export class RoomManager {
       settings: room.state.settings,
       phase: toPhase(room.state),
       participants: this.publicParticipants(room.state),
+      drawings: !room.board ? [] : who.kind === 'host' ? room.board.views() : room.board.viewOf(who.id),
       you: who,
       serverTime: this.now(),
     }
   }
 
-  private broadcast(room: LiveRoom, message: ServerMessage): void {
+  private broadcast(room: LiveRoom, message: ServerMessage, to: (who: Who) => boolean = () => true): void {
     const data = JSON.stringify(message)
-    for (const { peer } of room.connections.values()) peer.send(data)
+    for (const { peer, who } of room.connections.values()) if (to(who)) peer.send(data)
   }
 
   send(peer: Peer, message: ServerMessage): void {

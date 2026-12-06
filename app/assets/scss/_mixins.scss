@@ -51,9 +51,13 @@
   transition-timing-function: f.ease('standard');
 }
 
+/// Visible keyboard focus. Include it in the element's rule: it adds the `:focus-visible` state itself,
+/// so it cannot accidentally draw an outline that is always on.
 @mixin focus-ring {
-  outline: 3px dashed f.c('focus');
-  outline-offset: 3px;
+  &:focus-visible {
+    outline: 3px dashed f.c('focus');
+    outline-offset: 3px;
+  }
 }
 
 @mixin visually-hidden {
