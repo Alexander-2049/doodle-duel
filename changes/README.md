@@ -1,0 +1,17 @@
+# Development log
+
+A step-by-step log of how the project was built. Each step follows one cycle:
+
+**write code → run → check the web server, API and UI → check against the course requirements → document → commit**
+
+Each step has its own detailed file `NN-<slug>.md` with what was added, changed and verified,
+plus screenshots or diagrams where useful. Images live in [`assets/`](assets/) and are named
+`NN-MM-<slug>.png` (`NN` = step, `MM` = image order inside the step), so sorting by name keeps
+them in chronological order.
+
+> A commit cannot contain its own hash, so the **Commits** column for a step is filled in
+> by the commit of the next step.
+
+| # | Step | Details | Commits |
+|---|------|---------|---------|
+| 00 | Repository setup: separate git repo, README with the course requirements checklist, development log | [00-repository-setup.md](00-repository-setup.md) | _next step_ |

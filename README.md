@@ -1,0 +1,49 @@
+# Doodle Duel
+
+> Working title. Live multiplayer drawing game for the **projector + phones** format.
+
+The host opens the game on a big screen and shares a room code or QR. Everyone joins from their phones,
+draws on the given theme, and votes in head‑to‑head duels. The server runs the rounds automatically
+(draw → vote → results → next theme), so the game plays on its own while the presenter talks. A live
+**tech HUD** on the projector shows online users, WebSocket messages/s, MongoDB writes/s and latency.
+
+Final project for the **Web Programming** course (TSI, 7th semester).
+
+| | |
+|---|---|
+| Framework | Nuxt 4 (Vue 3, SSR) + Nitro (REST API + WebSocket) |
+| Database | MongoDB (NoSQL) |
+| Styles | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors) |
+| Tests | Vitest, fast-check, Testcontainers, Playwright |
+| Hosting (planned) | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services) |
+
+---
+
+## Course requirements: task checklist
+
+### Deliverables
+- [ ] **Report** in PDF using the TSI classic template, describing how the implementation was carried out.
+- [ ] **Final presentation** (PPT/PDF): the project, the final result, and what was done. Presented during the lecture.
+- [ ] **Project files** as a `.zip` or a link to the GitHub repository.
+
+### Project guidelines
+- [ ] 1. Build a **dynamic web application** using the technologies, practices and tools learned during the course.
+- [ ] 2. Use a **framework** of choice (e.g. Django, Spring, Symfony, Angular, …). Chosen: Nuxt 4.
+- [ ] 3. Implement at least **5 dynamic elements**.
+- [ ] 4. Use **advanced stylesheet techniques**, e.g. SASS.
+- [ ] 5. Use the learned tools: **style preprocessors and postprocessors**.
+- [ ] 6. Use a **database** of choice (preferably SQL/NoSQL from the course).
+  - [ ] 6.1. Use **NoSQL** (bonus points). Chosen: MongoDB.
+  - 6.2. Text databases and SQLite count as minimum complexity (not used).
+- [ ] 7. Use **RESTful APIs** (adds to complexity).
+- [ ] 8. Follow **best practices** in web programming (Web Application Construction course).
+
+The checklist is updated as features land. Every step is documented in [`changes/`](changes/README.md).
+
+---
+
+## Project documentation
+- [`changes/`](changes/README.md): step-by-step development log (what was added, changed and verified, with screenshots)
+
+## Deployment & services
+_To be filled in at the deployment step._
