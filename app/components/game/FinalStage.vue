@@ -3,7 +3,13 @@ import type { RoundResults } from '#shared/schemas/game'
 import type { PublicParticipant } from '#shared/schemas/room'
 
 /** The end of the game: a podium for the top three, paper-scrap confetti and the final standings. */
-const props = defineProps<{ results: RoundResults | null; participants: PublicParticipant[] }>()
+const props = defineProps<{
+  results: RoundResults | null
+  participants: PublicParticipant[]
+  /** Gallery of this game (the QR for the phones is in the side panel of the host screen). */
+  galleryUrl?: string | null
+}>()
+const galleryPath = computed(() => (props.galleryUrl ? new URL(props.galleryUrl).pathname : null))
 
 const byId = computed(() => new Map(props.participants.map((p) => [p.id, p])))
 const rows = computed(() => props.results?.leaderboard.filter((r) => r.score > 0) ?? [])
@@ -77,6 +83,9 @@ const { t } = useI18n()
     </ol>
     <p v-else class="final__empty hand">{{ t('final.empty') }}</p>
     <div class="final__actions">
+      <NuxtLink v-if="galleryPath" :to="galleryPath" class="final__gallery hand" data-testid="gallery-link">
+        🖼️ {{ t('final.gallery') }}
+      </NuxtLink>
       <NuxtLink to="/" class="final__new hand">{{ t('final.newGame') }}</NuxtLink>
     </div>
   </div>
@@ -169,6 +178,19 @@ const { t } = useI18n()
 
   &__score {
     font-size: f.font-size('lg');
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: f.space(4);
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__gallery {
+    font-size: f.font-size('xl');
+    color: f.c('text');
   }
 
   &__new {

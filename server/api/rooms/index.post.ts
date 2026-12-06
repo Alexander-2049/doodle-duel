@@ -5,7 +5,7 @@ import { CreateRoomRequestSchema, RoomSettingsSchema, type CreateRoomResponse } 
  * and receives the host token in an httpOnly cookie.
  */
 export default defineEventHandler(async (event): Promise<CreateRoomResponse> => {
-  rateLimit(event, 'rooms:create', 10, 60_000)
+  rateLimit(event, 'rooms:create', Number(useRuntimeConfig(event).createRateLimit) || 10, 60_000)
   const body = await readBody$(event, CreateRoomRequestSchema)
   const settings = RoomSettingsSchema.parse(body.settings ?? {})
 

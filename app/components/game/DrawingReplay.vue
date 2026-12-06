@@ -45,13 +45,27 @@ function paint() {
   const started = performance.now()
   const tick = (nowMs: number) => {
     const t = (nowMs - started) * scale
-    props.strokes.forEach((s, i) => {
+    let grew = false
+    props.strokes.forEach((_, i) => {
       const upTo = marks[i]!.findLastIndex((m) => m <= t) + 1
       if (upTo > drawn[i]!) {
-        drawStroke(ctx!, { ...s, points: s.points.slice(0, upTo) }, size, Math.max(0, drawn[i]! - 1))
         drawn[i] = upTo
+        grew = true
       }
     })
+    // Repaint the whole frame: a half-drawn stroke ends in a straight tail that turns into a curve once more
+    // points arrive, so painting only the new part would leave the old tails behind.
+    if (grew) {
+      clearCanvas(ctx!, size)
+      props.strokes.forEach((s, i) => {
+        if (drawn[i]! > 0)
+          drawStroke(
+            ctx!,
+            drawn[i] === s.points.length ? s : { ...s, points: s.points.slice(0, drawn[i]) },
+            size,
+          )
+      })
+    }
     if (t < total) frame = requestAnimationFrame(tick)
     else emit('done')
   }

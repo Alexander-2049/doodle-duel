@@ -33,6 +33,8 @@ export const PhaseSchema = z.object({
   paused: z.boolean(),
   /** While paused: how much of the phase is left. */
   pausedRemainingMs: z.number().nullable().default(null),
+  /** Participants whose drawing of this round the host hid (moderation). */
+  hidden: z.array(z.string().max(64)).max(200).default([]),
 })
 export type Phase = z.infer<typeof PhaseSchema>
 
@@ -55,6 +57,8 @@ export type Hud = z.infer<typeof HudSchema>
 
 export const SnapshotSchema = z.object({
   code: z.string(),
+  /** Gallery link of this game (`/g/{gameId}`). */
+  gameId: z.string(),
   settings: RoomSettingsSchema,
   phase: PhaseSchema,
   participants: z.array(PublicParticipantSchema),

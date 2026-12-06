@@ -3,7 +3,16 @@ import type { PublicParticipant } from '#shared/schemas/room'
 import type { LiveDrawing } from '~/composables/useLiveDrawings'
 
 /** The projector's live wall: every player's canvas as a taped polaroid, sized to fill any screen. */
-const props = defineProps<{ players: PublicParticipant[]; drawings: Map<string, LiveDrawing> }>()
+const props = defineProps<{
+  players: PublicParticipant[]
+  drawings: Map<string, LiveDrawing>
+  /** Host moderation: drawings hidden in this round, and whether this screen may hide/show them. */
+  hidden?: ReadonlySet<string>
+  moderate?: boolean
+  busy?: ReadonlySet<string>
+}>()
+const emit = defineEmits<{ moderate: [participantId: string, hide: boolean] }>()
+const isHidden = (p: PublicParticipant) => !!props.hidden?.has(p.id)
 
 const el = ref<HTMLElement | null>(null)
 const grid = useFitGrid(
@@ -33,12 +42,20 @@ const { t } = useI18n()
         v-for="p in players"
         :key="p.id"
         class="wall__item"
-        :class="{ 'is-active': isActive(p), 'is-offline': !p.connected }"
+        :class="{ 'is-active': isActive(p), 'is-offline': !p.connected, 'is-hidden': isHidden(p) }"
         :style="{ '--tilt': `${seededBetween(p.id, -2.5, 2.5)}deg` }"
         :aria-label="t('host.wallItem', { name: p.nickname, n: strokeCount(p) })"
       >
         <div class="wall__paper">
           <DrawingThumb :drawing="drawings.get(p.id)" />
+          <span v-if="isHidden(p)" class="hidden-note hand">🙈 {{ t('moderation.hidden') }}</span>
+          <ModerateButton
+            v-if="moderate && strokeCount(p) > 0"
+            :hidden="isHidden(p)"
+            :busy="busy?.has(p.id)"
+            :label="t(isHidden(p) ? 'moderation.showOf' : 'moderation.hideOf', { name: p.nickname })"
+            @toggle="emit('moderate', p.id, !isHidden(p))"
+          />
           <span v-if="strokeCount(p) === 0" class="wall__empty hand" aria-hidden="true">{{
             t('host.thinking')
           }}</span>
@@ -171,5 +188,22 @@ const { t } = useI18n()
     opacity: 0;
     transform: translateY(-2rem) rotate(-10deg) scale(0.8);
   }
+}
+
+.is-hidden :deep(canvas) {
+  filter: blur(10px) grayscale(1);
+  opacity: 0.4;
+}
+
+.hidden-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  font-size: 1.2rem;
+  color: #5d6068;
+  text-align: center;
+  pointer-events: none;
 }
 </style>

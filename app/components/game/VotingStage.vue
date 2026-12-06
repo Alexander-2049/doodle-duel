@@ -10,7 +10,11 @@ const props = defineProps<{
   players: PublicParticipant[]
   drawings: Map<string, LiveDrawing>
   votes: { votes: number; voters: number } | null
+  hidden?: ReadonlySet<string>
+  moderate?: boolean
+  busy?: ReadonlySet<string>
 }>()
+const emit = defineEmits<{ moderate: [participantId: string, hide: boolean] }>()
 
 /** Only drawings with ink take part; the order is shuffled by id so it does not reveal who is who. */
 const entries = computed(() =>
@@ -45,7 +49,7 @@ const { t } = useI18n()
     <div class="voting__ballot" aria-live="polite">
       <span :key="bump" class="voting__count">{{ count }}</span>
       <span class="voting__label hand">{{ t('voting.soFar', { n: count }) }}</span>
-      <span v-if="votes" class="voting__voters">{{ votes.voters }} judges online</span>
+      <span v-if="votes" class="voting__voters">{{ t('voting.judges', { n: votes.voters }) }}</span>
     </div>
     <div ref="area" class="voting__area">
       <ul
@@ -57,9 +61,18 @@ const { t } = useI18n()
           v-for="(p, i) in entries"
           :key="p.id"
           class="voting__paper"
+          :class="{ 'is-hidden': hidden?.has(p.id) }"
           :style="{ '--i': i, '--tilt': `${((i % 3) - 1) * 2}deg` }"
         >
           <DrawingThumb :drawing="drawings.get(p.id)" />
+          <span v-if="hidden?.has(p.id)" class="hidden-note hand">🙈 {{ t('moderation.hidden') }}</span>
+          <ModerateButton
+            v-if="moderate"
+            :hidden="!!hidden?.has(p.id)"
+            :busy="busy?.has(p.id)"
+            :label="t(hidden?.has(p.id) ? 'moderation.showThis' : 'moderation.hideThis')"
+            @toggle="emit('moderate', p.id, !hidden?.has(p.id))"
+          />
         </li>
       </ul>
     </div>
@@ -119,6 +132,7 @@ const { t } = useI18n()
   }
 
   &__paper {
+    position: relative;
     box-sizing: border-box;
     width: var(--tile);
     padding: 3%;
@@ -158,5 +172,22 @@ const { t } = useI18n()
   50% {
     transform: rotate(calc(var(--tilt) * -1)) scale(1.02);
   }
+}
+
+.is-hidden :deep(canvas) {
+  filter: blur(10px) grayscale(1);
+  opacity: 0.4;
+}
+
+.hidden-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.5rem;
+  font-size: 1.2rem;
+  color: #5d6068;
+  text-align: center;
+  pointer-events: none;
 }
 </style>

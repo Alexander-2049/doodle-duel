@@ -53,3 +53,6 @@ export function useRoomManager(): RoomManager {
   manager ??= new RoomManager({ repo: roomsRepo, drawings: drawingsRepo, votes: votesRepo })
   return manager
 }
+
+/** The repositories for read-only REST handlers (gallery, statistics). */
+export const useRepositories = () => ({ rooms: roomsRepo, drawings: drawingsRepo, votes: votesRepo })

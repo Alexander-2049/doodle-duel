@@ -37,6 +37,8 @@ export interface RoomState {
   createdAt: number
   /** Results of the last finished round (shown in the results phase and on the final podium). */
   lastResults?: RoundResults | null
+  /** Drawings the host hid (moderation), as "round:participantId". Optional: older rooms have none. */
+  hiddenDrawings?: string[]
 }
 
 export type DomainResult<T, E extends string> = { ok: true; value: T } | { ok: false; error: E }
@@ -101,6 +103,31 @@ export function setAvatar(state: RoomState, id: string, avatar: AvatarConfig): R
 /** Host moderation: hide or show a participant's photo face. */
 export function setPhotoHidden(state: RoomState, id: string, hidden: boolean): RoomState {
   return updateParticipant(state, id, { photoHidden: hidden })
+}
+
+const drawingKey = (round: number, participantId: string) => `${round}:${participantId}`
+
+export function isDrawingHidden(state: RoomState, round: number, participantId: string): boolean {
+  return state.hiddenDrawings?.includes(drawingKey(round, participantId)) ?? false
+}
+
+/** Hides or shows one drawing (host moderation). Rounds that have not started yet cannot be moderated. */
+export function setDrawingHidden(
+  state: RoomState,
+  round: number,
+  participantId: string,
+  hidden: boolean,
+): DomainResult<RoomState, 'no_such_round'> {
+  if (round < 1 || round > state.round) return fail('no_such_round')
+  const key = drawingKey(round, participantId)
+  const rest = (state.hiddenDrawings ?? []).filter((k) => k !== key)
+  return ok({ ...state, hiddenDrawings: hidden ? [...rest, key] : rest })
+}
+
+/** Participant ids whose drawing of `round` is hidden. */
+export function hiddenInRound(state: RoomState, round: number): string[] {
+  const prefix = `${round}:`
+  return (state.hiddenDrawings ?? []).filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length))
 }
 
 export function setConnected(state: RoomState, id: string, connected: boolean): RoomState {
@@ -245,5 +272,6 @@ export function toPhase(state: RoomState): Phase {
     durationMs: state.phaseDurationMs,
     paused: state.paused,
     pausedRemainingMs: state.pausedRemainingMs,
+    hidden: hiddenInRound(state, state.round),
   }
 }

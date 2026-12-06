@@ -17,6 +17,29 @@ socket.onMessage((msg) => {
   if (msg.t === 'snapshot') resultsLive.value = false
 })
 const { byPlayer } = useLiveDrawings(socket)
+
+// Moderation: the host hides a drawing; every host screen learns it from `phase.hidden`.
+const gameId = computed(() => socket.snapshot.value?.gameId)
+const moderation = useModeration(gameId)
+const hiddenNow = computed(() => new Set(phase.value?.hidden ?? []))
+const busyNow = computed(
+  () =>
+    new Set(
+      [...moderation.busy.value]
+        .filter((k) => k.startsWith(`${phase.value?.round}:`))
+        .map((k) => k.slice(k.indexOf(':') + 1)),
+    ),
+)
+function moderate(participantId: string, hide: boolean) {
+  if (phase.value) void moderation.setHidden(phase.value.round, participantId, hide)
+}
+const galleryUrl = computed(() => (gameId.value ? `${origin.value}/g/${gameId.value}` : null))
+/** A drawing hidden during the results is taken off the podium too. */
+const shownResults = computed(() =>
+  results.value
+    ? { ...results.value, top: results.value.top.filter((w) => !hiddenNow.value.has(w.participantId)) }
+    : null,
+)
 /** Everyone who is a player now, or already drew something this round (then switched role). */
 const wallPlayers = computed(() =>
   [...participants.value]
@@ -143,7 +166,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               class="hs-draw__timer"
             />
           </div>
-          <LiveWall :players="wallPlayers" :drawings="byPlayer" class="hs-draw__wall" />
+          <LiveWall
+            :players="wallPlayers"
+            :drawings="byPlayer"
+            :hidden="hiddenNow"
+            :busy="busyNow"
+            moderate
+            class="hs-draw__wall"
+            @moderate="moderate"
+          />
         </div>
 
         <div v-else-if="phase?.status === 'voting'" :key="`vote-${phase.round}`" class="hs-draw">
@@ -159,16 +190,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               class="hs-draw__timer"
             />
           </div>
-          <VotingStage :players="wallPlayers" :drawings="byPlayer" :votes="votes" />
+          <VotingStage
+            :players="wallPlayers"
+            :drawings="byPlayer"
+            :votes="votes"
+            :hidden="hiddenNow"
+            :busy="busyNow"
+            moderate
+            @moderate="moderate"
+          />
         </div>
 
         <div
-          v-else-if="phase?.status === 'results' && results"
+          v-else-if="phase?.status === 'results' && shownResults"
           :key="`results-${phase.round}`"
           class="hs-full"
         >
           <ResultsStage
-            :results="results"
+            :results="shownResults"
             :participants="participants"
             :prompt="phase.prompt"
             :instant="!resultsLive"
@@ -176,7 +215,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </div>
 
         <div v-else-if="phase?.status === 'finished'" key="finished" class="hs-full">
-          <FinalStage :results="results" :participants="participants" />
+          <FinalStage
+            :results="results"
+            :participants="participants"
+            :gallery-url="gameId ? `${origin}/g/${gameId}` : null"
+          />
         </div>
 
         <div v-else key="wait" class="hs-round">
@@ -193,6 +236,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <template #side>
       <div class="hs-side">
         <JoinQr v-if="participants.length > 0 && inLobby" :url="joinUrl" class="hs-side__qr" />
+        <JoinQr
+          v-else-if="phase?.status === 'finished' && galleryUrl"
+          :url="galleryUrl"
+          :caption="t('final.galleryQr')"
+          class="hs-side__qr"
+        />
         <ul class="hs-side__counts" :aria-label="t('host.online')">
           <li>
             <strong>{{ counts.player }}</strong> ✏️ {{ t('host.players') }}

@@ -14,6 +14,9 @@ export const HOST_VIEWPORTS = {
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
+  // Each multi-device journey runs 3–6 browsers against one Node server; Playwright's default (half the cores, 8 here)
+  // starves that server and the journeys time out. Four workers keep a local run under a minute and stable.
+  workers: process.env.CI ? undefined : 4,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
@@ -40,7 +43,7 @@ export default defineConfig({
   webServer: {
     command: 'node scripts/e2e-server.mjs',
     // All test browsers share one IP: lift the per-IP join limit (20/min) that protects production.
-    env: { PORT: String(PORT), NUXT_JOIN_RATE_LIMIT: '500' },
+    env: { PORT: String(PORT), NUXT_JOIN_RATE_LIMIT: '500', NUXT_CREATE_RATE_LIMIT: '500' },
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,

@@ -3,13 +3,16 @@ import type { H3Event } from 'h3'
 
 const LOCAL_HOSTS = /^(localhost|127(?:\.\d+){3}|\[?::1\]?|0\.0\.0\.0)$/i
 /** Adapters that are not the network the phones are on. */
-const VIRTUAL = /(vethernet|wsl|hyper-v|virtualbox|vbox|vmware|docker|loopback|tailscale|zerotier|hamachi|utun|bridge|br-|veth)/i
+const VIRTUAL =
+  /(vethernet|wsl|hyper-v|virtualbox|vbox|vmware|docker|loopback|tailscale|zerotier|hamachi|utun|bridge|br-|veth)/i
 
 /**
  * The best IPv4 address for phones on the same network: private ranges first (192.168 → 10 → 172.16–31),
  * physical adapters before virtual ones; loopback and link-local (169.254) never.
  */
-export function pickLanAddress(interfaces: Record<string, NetworkInterfaceInfo[] | undefined>): string | null {
+export function pickLanAddress(
+  interfaces: Record<string, NetworkInterfaceInfo[] | undefined>,
+): string | null {
   const candidates: { address: string; score: number }[] = []
   for (const [name, list] of Object.entries(interfaces)) {
     for (const info of list ?? []) {

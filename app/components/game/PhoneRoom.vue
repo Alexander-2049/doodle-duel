@@ -18,7 +18,9 @@ const {
   lastError,
   send,
   rtt,
+  snapshot,
 } = useRoomSocket(props.code, 'participant')
+const galleryPath = computed(() => (snapshot.value ? `/g/${snapshot.value.gameId}` : null))
 const now = useServerNow()
 
 const me = computed(() => participants.value.find((p) => p.id === props.participantId))
@@ -142,6 +144,14 @@ const mood = computed(() => {
           {{ myRow.score === 0 ? '' : myRow.rank === 1 ? '👑' : myRow.rank <= 3 ? '🏅' : '' }}
         </p>
         <p>{{ t('phone.thanks') }}</p>
+        <NuxtLink
+          v-if="galleryPath"
+          :to="galleryPath"
+          class="phone-room__gallery hand"
+          data-testid="gallery-link"
+        >
+          🖼️ {{ t('final.gallery') }}
+        </NuxtLink>
       </section>
 
       <section v-else-if="isVoting" :key="`vote-${phase.round}`" class="phone-room__voting">
@@ -461,5 +471,11 @@ const mood = computed(() => {
 .phase-leave-to {
   opacity: 0;
   transform: translateY(-1rem) rotate(-2deg);
+}
+
+.phone-room__gallery {
+  align-self: center;
+  font-size: 1.4rem;
+  color: inherit;
 }
 </style>

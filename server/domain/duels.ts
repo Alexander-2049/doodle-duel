@@ -155,3 +155,34 @@ export function hasMoreFor(state: DuelState, voterId: string): boolean {
     return authorOf.get(a) !== voterId && authorOf.get(b) !== voterId
   })
 }
+
+/**
+ * Takes a drawing out of the running duels (host moderation). The drawing leaves the entries, votes in its pairs
+ * are discarded (it does not count as a win or a loss for anyone), and voters whose pending duel contains it lose
+ * that duel. Returns the voters who need a new duel.
+ */
+export function withdrawDrawing(
+  state: DuelState,
+  drawingId: string,
+): { state: DuelState; affected: string[] } {
+  if (!state.entries.some((e) => e.drawingId === drawingId)) return { state, affected: [] }
+  const involves = (key: string) => pairOf(key).includes(drawingId)
+  const affected = Object.entries(state.current)
+    .filter(([, key]) => key && involves(key))
+    .map(([voterId]) => voterId)
+  const removedVotes = Object.entries(state.votes)
+    .filter(([key]) => involves(key))
+    .reduce((n, [, byDrawing]) => n + Object.values(byDrawing).reduce((a, b) => a + b, 0), 0)
+  return {
+    affected,
+    state: {
+      ...state,
+      entries: state.entries.filter((e) => e.drawingId !== drawingId),
+      votes: Object.fromEntries(Object.entries(state.votes).filter(([key]) => !involves(key))),
+      current: Object.fromEntries(
+        Object.entries(state.current).map(([voterId, key]) => [voterId, key && involves(key) ? null : key]),
+      ),
+      totalVotes: state.totalVotes - removedVotes,
+    },
+  }
+}

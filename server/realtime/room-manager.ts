@@ -5,6 +5,7 @@ import type { AvatarConfig } from '#shared/schemas/avatar'
 import type { Hud, ServerMessage, Snapshot } from '#shared/schemas/ws'
 import { DRAWING_LIMITS, type DrawOp } from '#shared/schemas/drawing'
 import type { Duel } from '#shared/schemas/game'
+import { toGameId } from '#shared/schemas/gallery'
 import type { DrawingsRepository } from '../repositories/drawings'
 import type { NewVote, VotesRepository } from '../repositories/votes'
 import { isBlank } from '../domain/drawing'
@@ -17,6 +18,7 @@ import {
   restoreVotes,
   tally,
   type DuelState,
+  withdrawDrawing,
 } from '../domain/duels'
 import { scoreRound } from '../domain/scoring'
 import { DrawingBoard } from './drawing-board'
@@ -42,6 +44,8 @@ import {
   toPublicParticipant,
   type Participant,
   type RoomState,
+  isDrawingHidden,
+  setDrawingHidden,
 } from '../domain/room'
 import { pickPrompt } from '../domain/prompts'
 import { DuplicateRoomCodeError, type RoomsRepository } from '../repositories/rooms'
@@ -424,7 +428,7 @@ export class RoomManager {
 
   private duelsFor(room: LiveRoom): DuelState {
     const entries = [...(room.board?.drawings.values() ?? [])]
-      .filter((d) => !isBlank(d))
+      .filter((d) => !isBlank(d) && !isDrawingHidden(room.state, room.state.round, d.participantId))
       .map((d) => ({
         drawingId: this.drawingId(room.state, d.participantId),
         participantId: d.participantId,
@@ -531,18 +535,62 @@ export class RoomManager {
     }
     this.sendDuel(room, voterId)
     this.queueProgress(room)
+    this.endIfAllVoted(room)
+  }
 
-    // Everybody has judged everything they can: no need to wait for the timer.
+  /** Everybody has judged everything they can: no need to wait for the timer. */
+  private endIfAllVoted(room: LiveRoom): void {
+    if (room.state.status !== 'voting') return
     const left = room.state.participants.some(
       (p) => p.connected && this.canVote(room.state, p.id) && room.duels && hasMoreFor(room.duels, p.id),
     )
-    if (!left) {
-      const round = room.state.round
-      const go = () => void this.advance(code, 'voting', round, 'everyone_voted').catch(() => undefined)
-      const delay = this.deps.earlyEndDelayMs ?? 1500
-      if (delay <= 0) go()
-      else setTimeout(go, delay).unref?.()
+    if (left) return
+    const { code, round } = room.state
+    const go = () => void this.advance(code, 'voting', round, 'everyone_voted').catch(() => undefined)
+    const delay = this.deps.earlyEndDelayMs ?? 1500
+    if (delay <= 0) go()
+    else setTimeout(go, delay).unref?.()
+  }
+
+  /**
+   * Host moderation: hides or shows one drawing of a game that is in memory. A drawing hidden during voting
+   * leaves the duels at once (its votes do not count); voters who were looking at it get a new duel.
+   * Returns false when the game is not live here (the caller then updates MongoDB directly).
+   */
+  async hideDrawing(
+    code: string,
+    createdAt: number,
+    round: number,
+    participantId: string,
+    hidden: boolean,
+  ): Promise<boolean> {
+    const live = this.rooms.get(code)
+    if (!live || live.state.createdAt !== createdAt) return false
+    let affected: string[] = []
+    await this.mutate(code, (state, room) => {
+      const r = setDrawingHidden(state, round, participantId, hidden)
+      if (!r.ok) throw new RoomError('no_such_round', 404, 'This round has not been played yet.')
+      if (hidden && state.status === 'voting' && round === state.round && room.duels) {
+        const entry = room.duels.entries.find((e) => e.participantId === participantId)
+        if (entry) {
+          const w = withdrawDrawing(room.duels, entry.drawingId)
+          room.duels = w.state
+          affected = w.affected
+        }
+      }
+      return { state: r.value, result: undefined }
+    })
+    for (const voterId of affected) this.sendDuel(live, voterId)
+    if (affected.length > 0 || hidden) {
+      this.queueProgress(live)
+      this.endIfAllVoted(live)
     }
+    // Mirror the flag on the drawing itself (gallery queries and statistics filter on it).
+    const game = { roomCode: code, roomCreatedAt: createdAt }
+    if (live.board?.round === round) await live.board.flush()
+    await (await this.deps.drawings()).setHidden(game, round, participantId, hidden)
+    live.stats.db++
+    return true
   }
 
   /** Vote progress for host screens: sent at once, then at most every 150 ms (trailing update included). */
@@ -695,7 +743,8 @@ export class RoomManager {
     if (
       phaseChanged ||
       previous.phaseEndsAt !== room.state.phaseEndsAt ||
-      previous.paused !== room.state.paused
+      previous.paused !== room.state.paused ||
+      previous.hiddenDrawings !== room.state.hiddenDrawings
     ) {
       this.armPhaseTimer(room)
       if (
@@ -731,6 +780,7 @@ export class RoomManager {
   private snapshot(room: LiveRoom, who: Who): Snapshot {
     return {
       code: room.state.code,
+      gameId: toGameId(room.state.code, room.state.createdAt),
       settings: room.state.settings,
       phase: toPhase(room.state),
       participants: this.publicParticipants(room.state),

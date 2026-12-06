@@ -27,6 +27,7 @@ export async function ensureVoteIndexes(db: Db): Promise<void> {
       unique: true,
     },
     { key: { expiresAt: 1 }, name: 'ttl_expiresAt', expireAfterSeconds: 0 },
+    { key: { at: 1 }, name: 'at' },
   ])
 }
 
@@ -52,6 +53,82 @@ export function createVotesRepository(db: Db) {
         const writeErrors = (err as { writeErrors?: { code: number }[] }).writeErrors
         if (!writeErrors || writeErrors.some((e) => e.code !== 11000)) throw err
       }
+    },
+
+    /** Votes per round, duels judged per voter and the closest duel of a game (one $facet aggregation). */
+    async aggregateGame(game: GameKey, maxRound: number, hidden: string[] = []) {
+      // "round:participantId" of hidden drawings: their duels cannot be the closest duel (nobody may see them).
+      const hiddenSides = hidden.flatMap((key) => {
+        const i = key.indexOf(':')
+        const round = Number(key.slice(0, i))
+        const id = key.slice(i + 1)
+        return [
+          { round, winnerId: id },
+          { round, loserId: id },
+        ]
+      })
+      const [r] = await votes
+        .aggregate<{
+          perRound: { round: number; votes: number }[]
+          perVoter: { voterId: string; judged: number }[]
+          closest: { round: number; pairKey: string; split: { winnerId: string; votes: number }[] }[]
+        }>([
+          { $match: { ...game, round: { $lte: maxRound } } },
+          {
+            $facet: {
+              perRound: [
+                { $group: { _id: '$round', votes: { $sum: 1 } } },
+                { $project: { _id: 0, round: '$_id', votes: 1 } },
+                { $sort: { round: 1 } },
+              ],
+              perVoter: [
+                { $group: { _id: '$voterId', judged: { $sum: 1 } } },
+                { $project: { _id: 0, voterId: '$_id', judged: 1 } },
+              ],
+              // votes per side of each duel → the duel with the smallest gap (then the most votes)
+              closest: [
+                ...(hiddenSides.length > 0 ? [{ $match: { $nor: hiddenSides } }] : []),
+                {
+                  $group: {
+                    _id: { round: '$round', pairKey: '$pairKey', winnerId: '$winnerId' },
+                    votes: { $sum: 1 },
+                  },
+                },
+                {
+                  $group: {
+                    _id: { round: '$_id.round', pairKey: '$_id.pairKey' },
+                    split: { $push: { winnerId: '$_id.winnerId', votes: '$votes' } },
+                    total: { $sum: '$votes' },
+                    most: { $max: '$votes' },
+                  },
+                },
+                { $match: { total: { $gte: 2 } } },
+                // gap = most − (total − most); with one side only, the gap is the total
+                { $addFields: { gap: { $subtract: [{ $multiply: ['$most', 2] }, '$total'] } } },
+                { $sort: { gap: 1, total: -1, '_id.round': 1 } },
+                { $limit: 1 },
+                { $project: { _id: 0, round: '$_id.round', pairKey: '$_id.pairKey', split: 1 } },
+              ],
+            },
+          },
+        ])
+        .toArray()
+      return { perRound: r?.perRound ?? [], perVoter: r?.perVoter ?? [], closest: r?.closest[0] ?? null }
+    },
+
+    async perDay(since: Date): Promise<{ day: string; votes: number }[]> {
+      return votes
+        .aggregate<{ day: string; votes: number }>([
+          { $match: { at: { $gte: since } } },
+          { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$at' } }, votes: { $sum: 1 } } },
+          { $project: { _id: 0, day: '$_id', votes: 1 } },
+          { $sort: { day: 1 } },
+        ])
+        .toArray()
+    },
+
+    async count(): Promise<number> {
+      return votes.estimatedDocumentCount()
     },
 
     async findRound(game: GameKey, round: number): Promise<VoteDoc[]> {

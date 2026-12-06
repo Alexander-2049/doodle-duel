@@ -2,7 +2,7 @@
 import { renderSVG } from 'uqr'
 
 /** QR code with the join link, drawn as a "sticky note" taped to the page. */
-const props = defineProps<{ url: string }>()
+const props = defineProps<{ url: string; caption?: string }>()
 const svg = computed(() =>
   renderSVG(props.url, { ecc: 'M', border: 1, pixelSize: 8, blackColor: '#22252b', whiteColor: '#fffdf8' }),
 )
@@ -13,7 +13,7 @@ const { t } = useI18n()
   <figure class="join-qr">
     <!-- eslint-disable-next-line vue/no-v-html -- generated locally by uqr from our own URL -->
     <div class="join-qr__code" role="img" :aria-label="t('host.qr', { url })" v-html="svg" />
-    <figcaption class="join-qr__caption hand">{{ t('host.scanToJoin') }}</figcaption>
+    <figcaption class="join-qr__caption hand">{{ caption ?? t('host.scanToJoin') }}</figcaption>
   </figure>
 </template>
 

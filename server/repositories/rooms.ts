@@ -23,6 +23,7 @@ export async function ensureRoomIndexes(db: Db): Promise<void> {
     { key: { code: 1 }, name: 'code_unique_active', unique: true, partialFilterExpression: { active: true } },
     { key: { expiresAt: 1 }, name: 'ttl_expiresAt', expireAfterSeconds: 0 },
     { key: { 'participants.tokenHash': 1 }, name: 'participant_token' },
+    { key: { code: 1, createdAt: 1 }, name: 'game' },
   ])
 }
 
@@ -56,6 +57,60 @@ export function createRoomsRepository(db: Db) {
     async findActive(code: string): Promise<RoomState | null> {
       const doc = await rooms.findOne({ code, active: true })
       return doc ? fromDoc(doc) : null
+    },
+
+    /** Any game, running or finished, by its code and creation time (the gallery outlives the room code). */
+    async findGame(code: string, createdAt: number): Promise<RoomState | null> {
+      const doc = await rooms.findOne({ code, createdAt })
+      return doc ? fromDoc(doc) : null
+    },
+
+    /** Hides or shows a drawing of a game that is not in memory any more (finished games). */
+    async setDrawingHidden(code: string, createdAt: number, key: string, hidden: boolean): Promise<void> {
+      await rooms.updateOne(
+        { code, createdAt },
+        hidden ? { $addToSet: { hiddenDrawings: key } } : { $pull: { hiddenDrawings: key } },
+      )
+    },
+
+    /** Games, finished games, players and the most drawn prompts since `since` (one $facet aggregation). */
+    async siteStats(since: Date) {
+      const [r] = await rooms
+        .aggregate<{
+          totals: { games: number; finished: number; players: number }[]
+          topPrompts: { prompt: string; games: number }[]
+        }>([
+          { $match: { createdAt: { $gte: since.getTime() } } },
+          {
+            $facet: {
+              totals: [
+                {
+                  $group: {
+                    _id: null,
+                    games: { $sum: { $cond: [{ $gt: ['$round', 0] }, 1, 0] } },
+                    finished: { $sum: { $cond: [{ $eq: ['$status', 'finished'] }, 1, 0] } },
+                    players: { $sum: { $size: '$participants' } },
+                  },
+                },
+                { $project: { _id: 0 } },
+              ],
+              topPrompts: [
+                { $unwind: '$usedPrompts' },
+                { $group: { _id: '$usedPrompts', games: { $sum: 1 } } },
+                { $sort: { games: -1, _id: 1 } },
+                { $limit: 5 },
+                { $project: { _id: 0, prompt: '$_id', games: 1 } },
+              ],
+            },
+          },
+        ])
+        .toArray()
+      return {
+        games: r?.totals[0]?.games ?? 0,
+        finished: r?.totals[0]?.finished ?? 0,
+        players: r?.totals[0]?.players ?? 0,
+        topPrompts: r?.topPrompts ?? [],
+      }
     },
 
     /** Persists the whole room state (rooms are small; the RoomManager serialises writes per room). */

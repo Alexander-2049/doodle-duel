@@ -84,7 +84,15 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
   // The wall fits every host screen format: no tile leaves the viewport.
   for (const [name, viewport] of Object.entries(HOST_VIEWPORTS)) {
     await host.page.setViewportSize(viewport)
-    await host.page.waitForTimeout(250)
+    // The grid re-fits after a ResizeObserver callback; on a busy machine a fixed short wait can measure the old
+    // layout. Wait (up to the usual 5 s) for the layout to settle, then check every tile exactly as before.
+    const fits = async () => {
+      const boxes = await Promise.all((await wall.getByRole('listitem').all()).map((t) => t.boundingBox()))
+      return boxes.every(
+        (b) => !!b && b.x + b.width <= viewport.width + 1 && b.y + b.height <= viewport.height + 1,
+      )
+    }
+    await expect.poll(fits, { message: `${name}: every tile inside the screen` }).toBe(true)
     for (const tile of await wall.getByRole('listitem').all()) {
       const box = (await tile.boundingBox())!
       expect(box.x + box.width, `${name}: tile inside the screen width`).toBeLessThanOrEqual(

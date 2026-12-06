@@ -62,6 +62,13 @@ shows the laptop's LAN address (e.g. `192.168.0.100:3000/r/ABCDE`) and a QR for 
 `localhost`. Phones must be on the same Wi-Fi, and the firewall must allow Node.js on private networks. With a real
 domain the page's own address is shown; `NUXT_SITE_URL` overrides both.
 
+**After the game.** The final screen shows a QR for the gallery `/g/{game}`: every round's drawings with
+stroke-by-stroke replay, filters by round and author, and per-game numbers. Site-wide numbers are at `/stats`. The
+host can hide a drawing (projector card or gallery), and it disappears for everyone at once.
+
+**Rate limits.** Per IP and minute: `NUXT_CREATE_RATE_LIMIT` (games, default 10) and `NUXT_JOIN_RATE_LIMIT` (joins,
+default 20). The E2E suite raises both, because every browser in it comes from localhost.
+
 **Load test / demo safety net.** `npm run bots -- --code ABCDE --count 30` (start the server with
 `NUXT_JOIN_RATE_LIMIT=200`, all bots share one IP). See [changes/08](changes/08-hud-and-bots.md).
 
