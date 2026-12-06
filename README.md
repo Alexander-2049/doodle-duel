@@ -14,7 +14,8 @@ Final project for the **Web Programming** course (TSI, 7th semester).
 | Framework | Nuxt 4 (Vue 3, SSR) + Nitro (REST API + WebSocket) |
 | Database | MongoDB (NoSQL) |
 | Styles | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors) |
-| Tests | Vitest, fast-check, Testcontainers, Playwright |
+| Tests | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright |
+| Avatars, UI details | DiceBear (Open Peeps / Notionists), rough.js, GSAP, canvas-confetti |
 | Hosting (planned) | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services) |
 
 ---

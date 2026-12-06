@@ -71,7 +71,7 @@ flowchart TB
 
 - `server/domain` is pure TypeScript: no database, no clock, no randomness passed implicitly (time and RNG are injected).
   It is covered by fast unit and property-based tests.
-- Repositories are tested against a real MongoDB (Testcontainers).
+- Repositories are tested against a real MongoDB (`mongod` started by mongodb-memory-server, no Docker needed).
 - `shared/schemas` is the single source of truth for types used by both the Vue client and the server.
 
 ## 3. Game phase state machine
@@ -106,11 +106,14 @@ erDiagram
   ROOMS ||--o{ ROUNDS : has
   ROUNDS ||--o{ DRAWINGS : has
   ROUNDS ||--o{ VOTES : has
+  ROOMS ||--o{ AVATAR_PHOTOS : "participant photos"
+  USERS |o--o| AVATAR_PHOTOS : "profile photo"
 
   USERS {
     ObjectId _id
     string email UK
     string passwordHash
+    object avatar "style, seed, options, photoId"
     string name
     date createdAt
   }
@@ -128,7 +131,7 @@ erDiagram
     ObjectId packId
     object settings "drawSec, voteSec, rounds"
     string status
-    object[] participants "id, nickname, role, tokenHash, score, lastSeen"
+    object[] participants "id, nickname, role, avatar(config, photoId), tokenHash, score, lastSeen"
     date expiresAt "TTL"
   }
   ROUNDS {
@@ -154,6 +157,13 @@ erDiagram
     string voterId
     string pairKey
     ObjectId winnerId
+  }
+  AVATAR_PHOTOS {
+    ObjectId _id
+    ObjectId roomId "or userId"
+    binary webp "256x256, <=200KB, EXIF stripped"
+    bool hidden
+    date expiresAt "TTL for anonymous"
   }
 ```
 

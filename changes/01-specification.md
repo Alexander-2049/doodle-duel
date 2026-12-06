@@ -50,3 +50,18 @@ No code yet; spec §7 shows how each requirement will be covered.
 
 ## Next step
 02 · Walking skeleton: Nuxt 4 project, linters, Docker MongoDB, `/api/health`, tests, CI.
+
+---
+
+## Revision 1 (same day): avatars, look & feel, screen formats, no Docker
+The author's feedback on the first draft added these requirements:
+
+| Change | Where |
+|---|---|
+| **Avatars**: DiceBear hand-drawn styles (Open Peeps / Notionists, CC0 artwork, MIT code), editor, optional photo used as the avatar's face (cropped, re-encoded, EXIF stripped, consent, TTL) | spec §4, [ADR-0008](../docs/adr/0008-avatars-dicebear-photo-face.md) |
+| **Sketchbook visual style** + attention to detail (blinking/reacting avatars, pencil timer, curled paper corners, paper confetti, …) | spec §5 |
+| **Rare-event choreography** (crown transfer when the leader is overtaken, comeback, flawless round, unanimous duel, …) detected by a pure, unit-tested function | spec §5, [ADR-0009](../docs/adr/0009-look-and-motion.md) |
+| **Any host aspect ratio**: 4:3 primary (presentation), 16:10, 16:9, 21:9, portrait; verified by screenshots | spec §6, AC7.2 |
+| **Authorship** “Made by Aleksandrs Ahiļčenoks” in the footer/about and `<meta name="author">` | spec §5 |
+| **No Docker**: real `mongod` via mongodb-memory-server for dev and tests (Docker would need BIOS virtualisation changes) | [ADR-0002](../docs/adr/0002-database-mongodb.md) |
+| ER diagram: avatar config on participants/users, new `avatarPhotos` collection | [architecture §4](../docs/architecture.md#4-data-model-mongodb) |

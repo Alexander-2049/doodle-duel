@@ -1,6 +1,6 @@
 # Doodle Duel: Product Specification
 
-Status: **draft, awaiting approval** · Version 0.1 · 2026-12-06
+Status: **draft, awaiting approval** · Version 0.2 · 2026-12-06 (0.2: avatars, look & feel, rare events, screen formats)
 
 ## 1. Problem & goal
 At a lecture or a party, one shared screen (projector/TV) is watched by many people who each have a phone.
@@ -39,7 +39,48 @@ A change takes effect from the next phase where it matters: a new player starts 
    you vote now and draw from the next round.
 9. Phase timers are server-authoritative; clients only display them.
 
-## 4. Key user journeys & acceptance criteria
+## 4. Avatars
+Every participant has an **avatar** shown in the lobby, on the live wall, in duels (after voting), on the leaderboard and podium.
+- **Generator:** the open-source library [DiceBear](https://www.dicebear.com) (MIT), hand-drawn styles **Open Peeps**
+  and **Notionists** (both CC0 artwork), which fit the sketchbook look. The avatar is a small JSON config (style + options + seed), and the SVG is rendered from it.
+- **Editor:** hair, accessories, colours, background, “🎲 random”, live preview with a little idle animation (blink/bob).
+- **Photo as face (optional):** the user uploads a photo, crops it to the face (circle) and it replaces the avatar's face, while the hair and body stay.
+  The image is resized and converted on the client to 256×256 WebP. The server re-validates it (type sniffing, ≤ 200 KB),
+  re-encodes it (which strips EXIF/GPS) and stores it in MongoDB.
+- **Persistence:** anonymous users keep the avatar in the browser (localStorage) and send it on join; account users store it in their profile.
+- **Privacy & moderation:** uploading needs an explicit consent tick; the host can hide any participant's photo (falls back to the drawn face);
+  photos of anonymous participants are deleted with the room (TTL).
+
+## 5. Look & feel
+- **Style: “sketchbook”.** Grid/dotted paper with subtle grain, hand-drawn (rough.js) borders and buttons, marker/handwriting display font,
+  drawings “taped” onto the wall, stickers and doodles in the margins, the timer as a pencil that wears down.
+- **Attention to detail** (things to discover): avatars blink and react (cheer when winning a duel, sulk when losing),
+  the pencil leaves a trail when the timer runs, paper corners curl on hover, a different doodle in the margin each round,
+  the cursor turns into a pencil on canvases, the confetti is made of paper scraps.
+- **Rare-event animations**, each with its own choreography, not just a reorder:
+  | Event | Animation (idea) |
+  |---|---|
+  | Leader dethroned | the crown slips off the old leader, flies along an arc and lands on the new one; the old leader's avatar looks shocked |
+  | Big comeback (+3 places or more) | the row shoots up with a speed-line trail and a “COMEBACK!” stamp |
+  | Flawless round (won every duel) | a gold star sticker slaps onto the drawing |
+  | Tie for first place | both rows shake hands / split crown |
+  | Unanimous duel | “100%” rubber stamp on the drawing |
+  | Last-second stroke | “just in time!” scribble near the drawing |
+  | Participant milestones (10th, 25th joiner) | small paper-plane flyby in the lobby |
+  | First join / first stroke of the game | a short “and we're live” scribble |
+- **Sound (optional, off by default on phones):** soft pencil, paper and stamp sounds on the host screen, with a mute toggle.
+- **Motion:** state changes are always animated (Vue transitions, FLIP lists, GSAP timelines for choreographed events); `prefers-reduced-motion` reduces them to fades.
+- **Authorship:** the footer/about shows “Made by **Aleksandrs Ahiļčenoks**”, and the same name goes into `<meta name="author">`.
+
+## 6. Screen formats
+The **host screen** must look composed on any display: **4:3 (primary, for the presentation)**, 16:10, 16:9, 21:9 and portrait,
+from 1024×768 up to 4K. The layout is chosen by aspect ratio (`@media (aspect-ratio)` + container queries), and sizes scale fluidly (`clamp()`, `vmin`):
+- 4:3 / 16:10: wall of drawings on top, leaderboard + HUD in a bottom strip;
+- 16:9 / 21:9: wall on the left, leaderboard + HUD in a side column;
+- portrait: stacked.
+**Phones:** 360–430 px wide portrait (landscape supported for drawing). Verified with screenshots at all these viewports.
+
+## 7. Key user journeys & acceptance criteria
 
 ### J1. Host a game on the projector
 - AC1.1 From the home page, “Create game” opens a room in ≤ 2 clicks, without registration.
@@ -49,7 +90,9 @@ A change takes effect from the next phase where it matters: a new player starts 
 - AC1.5 Reloading the host page restores the host session (host token in an httpOnly cookie).
 
 ### J2. Join and play from a phone
-- AC2.1 Scanning the QR opens `/r/{code}`; entering a nickname and choosing a role is the only step (≤ 10 s).
+- AC2.1 Scanning the QR opens `/r/{code}`; entering a nickname and choosing a role is the only required step (≤ 10 s).
+  A random avatar is pre-generated; customising it is optional, and a saved avatar is reused automatically.
+- AC2.1a The avatar editor previews changes instantly; an uploaded photo can be cropped and appears as the avatar's face on all screens.
 - AC2.2 The canvas works with touch (Pointer Events): colour palette, brush size, eraser, undo, clear; the page does not scroll while drawing.
 - AC2.3 Strokes appear on the projector's live wall within **≤ 300 ms** (p95, normal Wi‑Fi/4G).
 - AC2.4 Duel voting is a single tap per duel, followed immediately by the next duel.
@@ -72,26 +115,31 @@ A change takes effect from the next phase where it matters: a new player starts 
 - AC6.1 The projector shows, updated every second: participants online, WebSocket messages/s (in/out), MongoDB writes/s, average client round-trip latency, current phase.
 - AC6.2 The HUD can be toggled with a key (`H`).
 
-## 5. Non-functional requirements
+### J7. Rare events & screen formats
+- AC7.1 When the leader changes, the “crown transfer” choreography plays on the host screen; the other events from §5 have their own animations.
+- AC7.2 The host screen has no overflow or clipped text at 1024×768, 1440×900, 1920×1080, 2560×1080 and 1080×1920.
+
+## 8. Non-functional requirements
 - **Capacity:** one room with **≥ 40 concurrent participants** on the free hosting tier without visible lag (verified with bots).
 - **Devices:** current mobile Chrome and Safari (iOS), desktop Chrome/Edge/Firefox for the projector; projector layout optimised for 16:9.
 - **Motion:** all state changes are animated (transitions, FLIP lists, counters). `prefers-reduced-motion` is respected.
 - **Accessibility:** keyboard-operable host controls, sufficient contrast, labelled controls (axe: no serious/critical violations).
 - **Security:** input validated server-side (Zod); rate limits on REST and WS messages; tokens stored hashed; secrets only in environment variables; security headers.
-- **Privacy/GDPR:** no personal data needed to play (nickname only). Account emails are stored only for optional accounts. Rooms and drawings of anonymous games are deleted after 30 days (TTL index).
+- **Privacy/GDPR:** no personal data needed to play (nickname only). Avatar photos are optional, need consent and are stripped of metadata. Account emails are stored only for optional accounts. Rooms, drawings and avatar photos of anonymous games are deleted after 30 days (TTL index).
 
-## 6. Non-goals (for this project)
+## 9. Non-goals (for this project)
 - Text chat, friends, social features.
 - Multiple server instances / horizontal scaling (documented limitation, see ADR-0003).
 - Native mobile apps, offline mode.
-- Image uploads; drawings are vector strokes only.
+- Image uploads other than avatar photos; drawings are vector strokes only.
 - Automatic content moderation (only manual hiding by the host).
 
-## 7. Course requirement mapping
+## 10. Course requirement mapping
 | Requirement | Covered by |
 |---|---|
 | Dynamic web application, framework | Nuxt 4 (Vue 3 SSR + Nitro server) |
-| ≥ 5 dynamic elements | canvas, live wall, synced timer, duel voting, animated leaderboard, tech HUD, QR + live online counter, gallery replay, theme-pack editor, theme toggle, role switch |
+| ≥ 5 dynamic elements | canvas, live wall, synced timer, duel voting, animated leaderboard with rare-event choreography, tech HUD, QR + live online counter, avatar editor with photo cropping, gallery replay, theme-pack editor, theme toggle, role switch |
+| Reuse of open-source solutions | DiceBear avatars, rough.js, GSAP, canvas-confetti, QR generator, image cropper (licences listed in README) |
 | SASS, pre/postprocessors | SCSS modules (tokens, mixins, functions) + PostCSS (autoprefixer, preset-env, cssnano) |
 | Database, NoSQL bonus | MongoDB |
 | RESTful API | `/api/rooms`, `/api/theme-packs`, `/api/auth`, `/api/drawings`, `/api/stats`, `/api/health`, with an OpenAPI description |
