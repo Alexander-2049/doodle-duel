@@ -3,7 +3,13 @@
 const props = defineProps<{ code: string }>()
 
 const socket = useRoomSocket(props.code, 'host')
-const { status, participants, phase, lastError, send, rtt } = socket
+const { status, participants, phase, votes, results, lastError, send, rtt } = socket
+/** Results that arrived live are animated; results from a snapshot (reload) are shown at once. */
+const resultsLive = ref(false)
+socket.onMessage((msg) => {
+  if (msg.t === 'results') resultsLive.value = true
+  if (msg.t === 'snapshot') resultsLive.value = false
+})
 const { byPlayer } = useLiveDrawings(socket)
 /** Everyone who is a player now, or already drew something this round (then switched role). */
 const wallPlayers = computed(() =>
@@ -26,7 +32,11 @@ const counts = computed(() => ({
 }))
 const canStart = computed(() => counts.value.player >= 2)
 const inLobby = computed(() => !phase.value || phase.value.status === 'lobby')
-const remaining = computed(() => (phase.value?.endsAt ? Math.max(0, phase.value.endsAt - now.value) : 0))
+const remaining = computed(() => {
+  if (phase.value?.paused) return phase.value.pausedRemainingMs ?? 0
+  return phase.value?.endsAt ? Math.max(0, phase.value.endsAt - now.value) : 0
+})
+const running = computed(() => !!phase.value && ['drawing', 'voting', 'results'].includes(phase.value.status))
 
 // Milestones: a paper plane flies by when the 10th, 25th, 50th participant joins.
 const plane = ref<string | null>(null)
@@ -52,6 +62,23 @@ function start() {
 function end() {
   send({ t: 'host', action: 'end' })
 }
+function togglePause() {
+  send({ t: 'host', action: phase.value?.paused ? 'resume' : 'pause' })
+}
+function skip() {
+  send({ t: 'host', action: 'skip' })
+}
+
+// Keyboard shortcuts for the presenter: P pauses/resumes, N skips to the next phase.
+function onKey(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest('input, textarea'))
+    return
+  if (!running.value) return
+  if (e.key === 'p' || e.key === 'P') togglePause()
+  if (e.key === 'n' || e.key === 'N') skip()
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
@@ -101,21 +128,46 @@ function end() {
           <LiveWall :players="wallPlayers" :drawings="byPlayer" class="hs-draw__wall" />
         </div>
 
-        <div v-else-if="phase && phase.status !== 'finished'" key="round" class="hs-round">
-          <p class="hand hs-round__label">round {{ phase.round }} / {{ phase.totalRounds }}</p>
-          <h1 class="hs-round__prompt">«{{ phase.prompt }}»</h1>
-          <UiPencilTimer
-            v-if="phase.durationMs"
-            :remaining-ms="remaining"
-            :total-ms="phase.durationMs"
-            class="hs-round__timer"
-          />
-          <p class="hs-round__note">Duels and results arrive in the next build step.</p>
+        <div v-else-if="phase?.status === 'voting'" :key="`vote-${phase.round}`" class="hs-draw">
+          <div class="hs-draw__brief">
+            <p class="hand hs-draw__label">
+              round {{ phase.round }} / {{ phase.totalRounds }} · vote on your phones!
+            </p>
+            <h1 class="hs-draw__prompt">{{ phase.prompt }}</h1>
+            <UiPencilTimer
+              v-if="phase.durationMs"
+              :remaining-ms="remaining"
+              :total-ms="phase.durationMs"
+              class="hs-draw__timer"
+            />
+          </div>
+          <VotingStage :players="wallPlayers" :drawings="byPlayer" :votes="votes" />
         </div>
 
-        <div v-else key="finished" class="hs-round">
-          <h1 class="hs-round__prompt">Game over 🏁</h1>
-          <NuxtLink to="/">Start a new game</NuxtLink>
+        <div
+          v-else-if="phase?.status === 'results' && results"
+          :key="`results-${phase.round}`"
+          class="hs-full"
+        >
+          <ResultsStage
+            :results="results"
+            :participants="participants"
+            :prompt="phase.prompt"
+            :instant="!resultsLive"
+          />
+        </div>
+
+        <div v-else-if="phase?.status === 'finished'" key="finished" class="hs-full">
+          <FinalStage :results="results" :participants="participants" />
+        </div>
+
+        <div v-else key="wait" class="hs-round">
+          <p class="hand hs-round__label">one moment…</p>
+        </div>
+      </Transition>
+      <Transition name="paused">
+        <div v-if="phase?.paused" class="hs-paused">
+          <UiStamp :tilt="-8" color="var(--marker-blue)">paused</UiStamp>
         </div>
       </Transition>
     </template>
@@ -140,9 +192,15 @@ function end() {
             {{ canStart ? 'Ready when you are.' : 'Waiting for at least 2 players…' }}
           </p>
         </div>
-        <UiButton v-else-if="phase?.status !== 'finished'" size="sm" variant="ghost" @click="end"
-          >end game</UiButton
-        >
+        <div v-else-if="running" class="hs-side__controls" aria-label="Game controls">
+          <UiButton size="sm" variant="secondary" :seed="12" aria-keyshortcuts="P" @click="togglePause">
+            {{ phase?.paused ? '▶ resume' : '⏸ pause' }}
+          </UiButton>
+          <UiButton size="sm" variant="secondary" :seed="13" aria-keyshortcuts="N" @click="skip"
+            >⏭ next</UiButton
+          >
+          <UiButton size="sm" variant="ghost" @click="end">end game</UiButton>
+        </div>
         <p v-if="lastError" class="hs-side__error" role="alert">{{ lastError.message }}</p>
       </div>
     </template>
@@ -241,6 +299,32 @@ function end() {
   }
 }
 
+.hs-full {
+  height: 100%;
+  min-height: 0;
+}
+
+.hs-paused {
+  position: absolute;
+  inset: 0;
+  z-index: f.z('overlay');
+  display: grid;
+  place-items: center;
+  font-size: f.font-size('3xl');
+  pointer-events: none;
+  background: color-mix(in srgb, f.c('bg') 55%, transparent);
+}
+
+.paused-enter-active,
+.paused-leave-active {
+  transition: opacity f.duration('base');
+}
+
+.paused-enter-from,
+.paused-leave-to {
+  opacity: 0;
+}
+
 .hs-round {
   display: grid;
   gap: f.space(4);
@@ -298,6 +382,12 @@ function end() {
       min-width: 2ch;
       font-variant-numeric: tabular-nums;
     }
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: f.space(2);
   }
 
   &__actions {

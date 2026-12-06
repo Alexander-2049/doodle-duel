@@ -10,6 +10,7 @@ import {
   ensureDrawingIndexes,
 } from '../../server/repositories/drawings'
 import { createRoomsRepository, ensureRoomIndexes } from '../../server/repositories/rooms'
+import { createVotesRepository } from '../../server/repositories/votes'
 
 let client: MongoClient
 let db: Db
@@ -44,6 +45,7 @@ async function startedRoom(clock: { now: number }) {
   const deps = {
     repo: () => Promise.resolve(createRoomsRepository(db)),
     drawings: () => Promise.resolve(createDrawingsRepository(db)),
+    votes: () => Promise.resolve(createVotesRepository(db)),
     now: () => clock.now,
     newId: () => `p${++n}`,
   }

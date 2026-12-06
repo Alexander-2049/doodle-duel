@@ -1,4 +1,5 @@
 import type { AvatarConfig } from '#shared/schemas/avatar'
+import type { RoundResults } from '#shared/schemas/game'
 import type { ParticipantRole, PublicParticipant, RoomSettings, RoomStatus } from '#shared/schemas/room'
 import type { Phase } from '#shared/schemas/ws'
 
@@ -34,6 +35,8 @@ export interface RoomState {
   pausedRemainingMs: number | null
   participants: Participant[]
   createdAt: number
+  /** Results of the last finished round (shown in the results phase and on the final podium). */
+  lastResults?: RoundResults | null
 }
 
 export type DomainResult<T, E extends string> = { ok: true; value: T } | { ok: false; error: E }
@@ -137,7 +140,84 @@ export function startGame(
 }
 
 export function endGame(state: RoomState): RoomState {
-  return { ...state, status: 'finished', phaseEndsAt: null, phaseDurationMs: null, paused: false }
+  return {
+    ...state,
+    status: 'finished',
+    phaseEndsAt: null,
+    phaseDurationMs: null,
+    paused: false,
+    pausedRemainingMs: null,
+  }
+}
+
+// ---- Phase machine (spec §3) ------------------------------------------------
+//
+//   lobby ─start─▶ drawing ─▶ voting ─▶ results ─▶ drawing (next round) … ─▶ finished
+//                     │                    ▲
+//                     └─ < 2 drawings ─────┘   (voting is skipped: "no contest")
+
+const phase = (state: RoomState, status: RoomStatus, now: number, seconds: number): RoomState => ({
+  ...state,
+  status,
+  phaseEndsAt: now + seconds * 1000,
+  phaseDurationMs: seconds * 1000,
+  paused: false,
+  pausedRemainingMs: null,
+})
+
+/** Where the drawing phase leads: voting needs at least two non-blank drawings. */
+export function afterDrawing(nonBlankDrawings: number): 'voting' | 'results' {
+  return nonBlankDrawings >= 2 ? 'voting' : 'results'
+}
+
+export function enterVoting(state: RoomState, now: number): RoomState {
+  return phase(state, 'voting', now, state.settings.voteSec)
+}
+
+export function enterResults(
+  state: RoomState,
+  now: number,
+  scored: { participants: Participant[]; results: RoundResults },
+): RoomState {
+  return {
+    ...phase(state, 'results', now, state.settings.resultsSec),
+    participants: scored.participants,
+    lastResults: scored.results,
+  }
+}
+
+export function isLastRound(state: RoomState): boolean {
+  return state.round >= state.settings.rounds
+}
+
+export function enterNextRound(state: RoomState, now: number, prompt: string): RoomState {
+  return {
+    ...phase(state, 'drawing', now, state.settings.drawSec),
+    round: state.round + 1,
+    prompt,
+    usedPrompts: [...state.usedPrompts, prompt],
+  }
+}
+
+/** Host pause: the timer stops and keeps the remaining time. */
+export function pauseGame(state: RoomState, now: number): RoomState {
+  if (state.paused || state.phaseEndsAt === null) return state
+  return {
+    ...state,
+    paused: true,
+    pausedRemainingMs: Math.max(0, state.phaseEndsAt - now),
+    phaseEndsAt: null,
+  }
+}
+
+export function resumeGame(state: RoomState, now: number): RoomState {
+  if (!state.paused) return state
+  return {
+    ...state,
+    paused: false,
+    phaseEndsAt: now + (state.pausedRemainingMs ?? 0),
+    pausedRemainingMs: null,
+  }
 }
 
 export function toPublicParticipant(p: Participant): PublicParticipant {
@@ -164,5 +244,6 @@ export function toPhase(state: RoomState): Phase {
     endsAt: state.phaseEndsAt,
     durationMs: state.phaseDurationMs,
     paused: state.paused,
+    pausedRemainingMs: state.pausedRemainingMs,
   }
 }

@@ -12,6 +12,14 @@ import {
   setRole,
   toPublicParticipant,
   startGame,
+  afterDrawing,
+  enterNextRound,
+  enterResults,
+  enterVoting,
+  isLastRound,
+  pauseGame,
+  resumeGame,
+  toPhase,
   type RoomState,
 } from '../../server/domain/room'
 
@@ -163,6 +171,56 @@ describe('room domain', () => {
     it('changing the avatar of an unknown participant changes nothing', () => {
       const s = join(base(), 'Anna')
       expect(setAvatar(s, 'ghost', { seed: 'x' })).toBe(s)
+    })
+  })
+})
+
+describe('phase machine', () => {
+  const started = () => {
+    const two = setConnected(setConnected(join(join(base(), 'Anna'), 'Max'), 'Anna', true), 'Max', true)
+    const r = startGame(two, { now: 0, prompt: 'Cat' })
+    if (!r.ok) throw new Error(r.error)
+    return r.value
+  }
+  const noResults = {
+    participants: [],
+    results: { round: 1, isFinal: false, totalVotes: 0, leaderboard: [], top: [], events: [] },
+  }
+
+  it('voting needs two drawings', () => {
+    expect(afterDrawing(0)).toBe('results')
+    expect(afterDrawing(1)).toBe('results')
+    expect(afterDrawing(2)).toBe('voting')
+  })
+
+  it('drawing → voting → results → next round with fresh timers', () => {
+    const v = enterVoting(started(), 60_000)
+    expect(v).toMatchObject({ status: 'voting', round: 1, phaseEndsAt: 80_000, phaseDurationMs: 20_000 })
+    const r = enterResults(v, 80_000, { ...noResults, participants: v.participants })
+    expect(r).toMatchObject({ status: 'results', phaseEndsAt: 90_000, lastResults: { round: 1 } })
+    const n = enterNextRound(r, 90_000, 'Dog')
+    expect(n).toMatchObject({ status: 'drawing', round: 2, prompt: 'Dog', phaseEndsAt: 150_000 })
+    expect(n.usedPrompts).toEqual(['Cat', 'Dog'])
+    expect(isLastRound(n)).toBe(false)
+    expect(isLastRound({ ...n, round: 5 })).toBe(true)
+  })
+
+  it('pause keeps the remaining time and resume continues from it', () => {
+    const p = pauseGame(started(), 45_000)
+    expect(p).toMatchObject({ paused: true, phaseEndsAt: null, pausedRemainingMs: 15_000 })
+    expect(toPhase(p)).toMatchObject({ paused: true, endsAt: null, pausedRemainingMs: 15_000 })
+    expect(pauseGame(p, 50_000)).toBe(p)
+    const r = resumeGame(p, 100_000)
+    expect(r).toMatchObject({ paused: false, phaseEndsAt: 115_000, pausedRemainingMs: null })
+    expect(resumeGame(r, 1)).toBe(r)
+  })
+
+  it('ending the game clears the timer and a pause', () => {
+    expect(endGame(pauseGame(started(), 1))).toMatchObject({
+      status: 'finished',
+      paused: false,
+      phaseEndsAt: null,
+      pausedRemainingMs: null,
     })
   })
 })

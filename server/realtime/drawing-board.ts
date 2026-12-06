@@ -10,6 +10,7 @@ export interface DrawingBoardOptions {
   relayEveryMs?: number
   saveEveryMs?: number
   onError?: (err: unknown) => void
+  now?: () => number
 }
 
 /**
@@ -19,6 +20,8 @@ export interface DrawingBoardOptions {
  */
 export class DrawingBoard {
   readonly drawings = new Map<string, Drawing>()
+  /** participantId → server time of their last accepted edit ("just in time!" event). */
+  readonly lastEditAt = new Map<string, number>()
   private dirty = new Set<string>()
   private queue: { participantId: string; op: DrawOp }[] = []
   private relayTimer: ReturnType<typeof setTimeout> | undefined
@@ -48,6 +51,7 @@ export class DrawingBoard {
     if (result.drawing === current) return { ok: true } // e.g. undo on an empty drawing
     this.drawings.set(participantId, result.drawing)
     this.dirty.add(participantId)
+    this.lastEditAt.set(participantId, (this.options.now ?? Date.now)())
     this.queue.push({ participantId, op })
     this.relayTimer ??= setTimeout(() => this.relayNow(), this.relayEveryMs)
     return { ok: true }

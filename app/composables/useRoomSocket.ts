@@ -1,5 +1,6 @@
 import type { PublicParticipant } from '#shared/schemas/room'
 import type { DrawingView } from '#shared/schemas/drawing'
+import type { Duel, DuelReveal, RoundResults } from '#shared/schemas/game'
 import { ServerMessageSchema, type ClientMessage, type Phase, type Snapshot } from '#shared/schemas/ws'
 
 export type SocketStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed'
@@ -15,6 +16,14 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
   const phase = shallowRef<Phase | null>(null)
   /** Drawings of the current round from the latest snapshot; live edits arrive as `draw` messages. */
   const drawings = shallowRef<DrawingView[]>([])
+  /** Voting: this participant's current duel (null = nothing to judge right now). */
+  const duel = shallowRef<Duel | null>(null)
+  /** Voting: who drew the last duel this participant judged. */
+  const reveal = shallowRef<DuelReveal | null>(null)
+  /** Voting: votes in so far (host screens). */
+  const votes = shallowRef<{ votes: number; voters: number } | null>(null)
+  /** Results of the last round. */
+  const results = shallowRef<RoundResults | null>(null)
   /** Increments with every snapshot, so views can re-sync after a reconnect. */
   const snapshotVersion = ref(0)
   const lastError = ref<{ code: string; message: string } | null>(null)
@@ -57,6 +66,9 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
           participants.value = msg.snapshot.participants
           phase.value = msg.snapshot.phase
           drawings.value = msg.snapshot.drawings
+          duel.value = msg.snapshot.duel
+          votes.value = msg.snapshot.votes
+          results.value = msg.snapshot.results
           snapshotVersion.value++
           clock.sample(Date.now(), msg.snapshot.serverTime)
           break
@@ -64,7 +76,27 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
           participants.value = msg.participants
           break
         case 'phase':
+          if (msg.phase.status !== 'voting') {
+            duel.value = null
+            votes.value = null
+          }
+          if (msg.phase.status === 'drawing') {
+            reveal.value = null
+            results.value = null
+          }
           phase.value = msg.phase
+          break
+        case 'duel':
+          duel.value = msg.duel
+          break
+        case 'reveal':
+          reveal.value = msg.reveal
+          break
+        case 'votes':
+          votes.value = msg.progress
+          break
+        case 'results':
+          results.value = msg.results
           break
         case 'pong':
           clock.sample(msg.at, msg.serverTime)
@@ -129,6 +161,10 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
     participants,
     phase,
     drawings,
+    duel,
+    reveal,
+    votes,
+    results,
     snapshotVersion,
     lastError,
     send,

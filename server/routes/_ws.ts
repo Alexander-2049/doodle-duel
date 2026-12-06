@@ -80,8 +80,20 @@ export default defineWebSocketHandler({
       }
       if (msg.t === 'host') {
         if (ctx.who.kind !== 'host') throw new RoomError('not_host', 403, 'Only the host can do that.')
-        if (msg.action === 'start') await manager.start(ctx.code)
-        else await manager.end(ctx.code)
+        const actions = {
+          start: () => manager.start(ctx.code),
+          pause: () => manager.pause(ctx.code),
+          resume: () => manager.resume(ctx.code),
+          skip: () => manager.skip(ctx.code),
+          end: () => manager.end(ctx.code),
+        }
+        await actions[msg.action]()
+        return
+      }
+      if (msg.t === 'vote') {
+        if (ctx.who.kind !== 'participant')
+          throw new RoomError('not_participant', 403, 'Only participants vote.')
+        await manager.vote(ctx.code, ctx.who.id, msg.pairKey, msg.pick)
       }
     } catch (err) {
       const e = err instanceof RoomError ? err : new RoomError('server_error', 500, 'Something went wrong.')

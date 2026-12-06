@@ -72,6 +72,17 @@ export function createDrawingsRepository(db: Db) {
         pointCount: d.pointCount,
       }))
     },
+
+    /** Stores how many duels each drawing of a round won (gallery and stats, step 11). */
+    async setWins(game: GameKey, round: number, wins: Map<string, number>): Promise<void> {
+      if (wins.size === 0) return
+      await drawings.bulkWrite(
+        [...wins].map(([participantId, w]) => ({
+          updateOne: { filter: { ...game, round, participantId }, update: { $set: { wins: w } } },
+        })),
+        { ordered: false },
+      )
+    },
   }
 }
 

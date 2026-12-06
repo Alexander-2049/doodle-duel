@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { HOST_VIEWPORTS } from '../../playwright.config'
-import { createRoomAsHost, joinFromPhone } from './helpers'
+import { createRoomAsHost, joinFromPhone, scribble } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'multi-device scenario runs once')
 test.setTimeout(90_000) // four browser contexts + pixel checks
@@ -13,20 +13,6 @@ async function ink(canvas: Locator): Promise<number> {
     for (let i = 0; i < data.length; i += 4) if (data[i]! < 200 || data[i + 2]! < 200) n++
     return n
   })
-}
-
-async function scribble(page: Page, from: [number, number], to: [number, number]) {
-  const box = (await page.getByTestId('draw-canvas').boundingBox())!
-  const at = (p: [number, number]) => [box.x + p[0] * box.width, box.y + p[1] * box.height] as const
-  await page.mouse.move(...at(from))
-  await page.mouse.down()
-  for (let i = 1; i <= 12; i++) {
-    const t = i / 12
-    await page.mouse.move(
-      ...at([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + Math.sin(t * 6) * 0.05]),
-    )
-  }
-  await page.mouse.up()
 }
 
 test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reload restores the drawing', async ({

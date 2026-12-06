@@ -11,6 +11,7 @@ import {
 } from '../../server/repositories/rooms'
 import { RoomError, RoomManager } from '../../server/realtime/room-manager'
 import { createDrawingsRepository } from '../../server/repositories/drawings'
+import { createVotesRepository } from '../../server/repositories/votes'
 
 const settings = RoomSettingsSchema.parse({})
 
@@ -73,10 +74,11 @@ function fakePeer(id: string) {
 describe('RoomManager with MongoDB', () => {
   const repo = () => Promise.resolve(createRoomsRepository(db))
   const drawings = () => Promise.resolve(createDrawingsRepository(db))
+  const votes = () => Promise.resolve(createVotesRepository(db))
 
   it('persists joins and broadcasts presence to every connection of the room', async () => {
     let n = 0
-    const manager = new RoomManager({ repo, drawings, newId: () => `p${++n}`, disconnectGraceMs: 10 })
+    const manager = new RoomManager({ repo, drawings, votes, newId: () => `p${++n}`, disconnectGraceMs: 10 })
     const room = await manager.createRoom({ settings, hostTokenHash: 'host-hash' })
 
     const host = fakePeer('host')
@@ -98,7 +100,7 @@ describe('RoomManager with MongoDB', () => {
     expect(presence.participants).toEqual([expect.objectContaining({ nickname: 'Anna', connected: true })])
 
     // Persisted: a fresh manager (as after a restart) sees the participant, but offline.
-    const restarted = new RoomManager({ repo, drawings })
+    const restarted = new RoomManager({ repo, drawings, votes })
     const state = await restarted.getState(room.code)
     expect(state?.participants).toEqual([expect.objectContaining({ nickname: 'Anna', connected: false })])
 
@@ -110,7 +112,7 @@ describe('RoomManager with MongoDB', () => {
 
   it('serialises concurrent joins so no participant is lost', async () => {
     let n = 0
-    const manager = new RoomManager({ repo, drawings, newId: () => `c${++n}` })
+    const manager = new RoomManager({ repo, drawings, votes, newId: () => `c${++n}` })
     const room = await manager.createRoom({ settings, hostTokenHash: 'h' })
     await Promise.all(
       Array.from({ length: 12 }, (_, i) =>
@@ -127,7 +129,7 @@ describe('RoomManager with MongoDB', () => {
   })
 
   it('refuses the host screen without the host token and unknown participants', async () => {
-    const manager = new RoomManager({ repo, drawings })
+    const manager = new RoomManager({ repo, drawings, votes })
     const room = await manager.createRoom({ settings, hostTokenHash: 'right' })
     await expect(manager.attach(room.code, fakePeer('x').peer, 'host', 'wrong')).rejects.toMatchObject({
       code: 'not_host',

@@ -26,3 +26,18 @@ export async function joinFromPhone(
   await expect(page.getByRole('heading', { name: /You're in/ })).toBeVisible()
   return { context, page }
 }
+
+/** Draws a wavy line on the phone canvas (coordinates relative to the canvas, 0..1). */
+export async function scribble(page: Page, from: [number, number], to: [number, number]) {
+  const box = (await page.getByTestId('draw-canvas').boundingBox())!
+  const at = (p: [number, number]) => [box.x + p[0] * box.width, box.y + p[1] * box.height] as const
+  await page.mouse.move(...at(from))
+  await page.mouse.down()
+  for (let i = 1; i <= 12; i++) {
+    const t = i / 12
+    await page.mouse.move(
+      ...at([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + Math.sin(t * 6) * 0.05]),
+    )
+  }
+  await page.mouse.up()
+}

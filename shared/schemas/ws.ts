@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DrawOpSchema, DrawingViewSchema } from './drawing'
+import { DuelRevealSchema, DuelSchema, RoundResultsSchema, VoteProgressSchema } from './game'
 import { ParticipantRoleSchema, PublicParticipantSchema, RoomSettingsSchema, RoomStatusSchema } from './room'
 
 // ---- Client → server -------------------------------------------------------
@@ -7,12 +8,14 @@ import { ParticipantRoleSchema, PublicParticipantSchema, RoomSettingsSchema, Roo
 export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), code: z.string().max(8), as: z.enum(['host', 'participant']) }),
   z.object({ t: z.literal('role'), role: ParticipantRoleSchema }),
-  z.object({ t: z.literal('host'), action: z.enum(['start', 'end']) }),
+  z.object({ t: z.literal('host'), action: z.enum(['start', 'pause', 'resume', 'skip', 'end']) }),
   /** Host moderation of a participant's photo face. */
   z.object({ t: z.literal('moderate'), participantId: z.string().max(64), hidePhoto: z.boolean() }),
   z.object({ t: z.literal('ping'), at: z.number() }),
   /** A drawing edit for the given round (stale rounds are ignored). */
   z.object({ t: z.literal('draw'), round: z.number().int().min(1), op: DrawOpSchema }),
+  /** The voter's pick in their current duel. */
+  z.object({ t: z.literal('vote'), pairKey: z.string().max(64), pick: z.string().max(32) }),
 ])
 export type ClientMessage = z.infer<typeof ClientMessageSchema>
 
@@ -27,6 +30,8 @@ export const PhaseSchema = z.object({
   endsAt: z.number().nullable(),
   durationMs: z.number().nullable(),
   paused: z.boolean(),
+  /** While paused: how much of the phase is left. */
+  pausedRemainingMs: z.number().nullable().default(null),
 })
 export type Phase = z.infer<typeof PhaseSchema>
 
@@ -37,6 +42,12 @@ export const SnapshotSchema = z.object({
   participants: z.array(PublicParticipantSchema),
   /** Current round's drawings: all of them for the host screen, only your own for a participant. */
   drawings: z.array(DrawingViewSchema),
+  /** Voting phase: this participant's current duel (null when there is none for them). */
+  duel: DuelSchema.nullable(),
+  /** Voting phase: how many votes are in (host screens). */
+  votes: VoteProgressSchema.nullable(),
+  /** Results of the last round (results phase and the final screen). */
+  results: RoundResultsSchema.nullable(),
   /** Who this connection is. */
   you: z.union([
     z.object({ kind: z.literal('host') }),
@@ -57,6 +68,12 @@ export const ServerMessageSchema = z.discriminatedUnion('t', [
     round: z.number().int(),
     ops: z.array(z.object({ participantId: z.string(), op: DrawOpSchema })),
   }),
+  /** The next duel for this voter; null = nothing left to judge in this round. */
+  z.object({ t: z.literal('duel'), round: z.number().int(), duel: DuelSchema.nullable() }),
+  /** Sent to a voter after their vote: who drew the two drawings. */
+  z.object({ t: z.literal('reveal'), reveal: DuelRevealSchema }),
+  z.object({ t: z.literal('votes'), round: z.number().int(), progress: VoteProgressSchema }),
+  z.object({ t: z.literal('results'), results: RoundResultsSchema }),
   z.object({ t: z.literal('error'), code: z.string(), message: z.string() }),
 ])
 export type ServerMessage = z.infer<typeof ServerMessageSchema>

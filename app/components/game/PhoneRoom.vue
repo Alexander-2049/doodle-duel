@@ -6,10 +6,19 @@ import type { ParticipantRole } from '#shared/schemas/room'
 /** The participant's live view on a phone (lobby & phases). */
 const props = defineProps<{ code: string; participantId: string }>()
 
-const { status, participants, phase, drawings, snapshotVersion, lastError, send, rtt } = useRoomSocket(
-  props.code,
-  'participant',
-)
+const {
+  status,
+  participants,
+  phase,
+  drawings,
+  duel,
+  reveal,
+  results,
+  snapshotVersion,
+  lastError,
+  send,
+  rtt,
+} = useRoomSocket(props.code, 'participant')
 const now = useServerNow()
 
 const me = computed(() => participants.value.find((p) => p.id === props.participantId))
@@ -57,9 +66,34 @@ function onDraw(op: DrawOp) {
   if (phase.value) send({ t: 'draw', round: phase.value.round, op })
 }
 
+// ---- Voting ----
+const isVoting = computed(
+  () => phase.value?.status === 'voting' && (me.value?.role === 'player' || me.value?.role === 'voter'),
+)
+function onVote(pairKey: string, pick: string) {
+  send({ t: 'vote', pairKey, pick })
+}
+
+// ---- Results ----
+const myRow = computed(() => results.value?.leaderboard.find((r) => r.participantId === props.participantId))
+const rankChange = computed(() => {
+  const r = myRow.value
+  return r && r.prevRank !== null ? r.prevRank - r.rank : 0
+})
+const ordinal = (n: number) => {
+  const s = ['th', 'st', 'nd', 'rd']
+  const v = n % 100
+  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`
+}
+
 const mood = computed(() => {
   if (!phase.value || phase.value.status === 'lobby') return 'happy' as const
   if (phase.value.status === 'drawing') return 'focused' as const
+  if (myRow.value && (phase.value.status === 'results' || phase.value.status === 'finished')) {
+    if (myRow.value.rank === 1) return 'ecstatic' as const
+    if (myRow.value.delta > 0) return 'happy' as const
+    return 'sad' as const
+  }
   return 'neutral' as const
 })
 </script>
@@ -71,7 +105,7 @@ const mood = computed(() => {
       <ConnectionBadge :status="status" :rtt="rtt" />
     </header>
 
-    <div v-if="me && !isDrawing" class="phone-room__me">
+    <div v-if="me && !isDrawing && !isVoting" class="phone-room__me">
       <button type="button" class="phone-room__avatar" aria-label="Edit your avatar" @click="openEditor">
         <AvatarImage :avatar="me.avatar" :mood="mood" size="8rem" />
       </button>
@@ -95,7 +129,49 @@ const mood = computed(() => {
 
       <section v-else-if="phase.status === 'finished'" key="finished" class="phone-room__panel">
         <h1 class="phone-room__headline">That's a wrap! 🏁</h1>
+        <p v-if="myRow" class="phone-room__final hand" data-testid="my-final">
+          You finished <strong>{{ ordinal(myRow.rank) }}</strong> with {{ myRow.score }} points
+          {{ myRow.score === 0 ? '' : myRow.rank === 1 ? '👑' : myRow.rank <= 3 ? '🏅' : '' }}
+        </p>
         <p>Thanks for playing. Check the big screen for the final podium.</p>
+      </section>
+
+      <section v-else-if="isVoting" :key="`vote-${phase.round}`" class="phone-room__voting">
+        <div class="phone-room__brief">
+          <p class="phone-room__round hand">round {{ phase.round }} / {{ phase.totalRounds }} · vote</p>
+          <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
+        </div>
+        <DuelCard
+          :duel="duel"
+          :reveal="reveal"
+          :participants="participants"
+          :prompt="phase.prompt"
+          @vote="onVote"
+        />
+      </section>
+
+      <section
+        v-else-if="phase.status === 'results'"
+        :key="`results-${phase.round}`"
+        class="phone-room__panel"
+      >
+        <p class="phone-room__round hand">round {{ phase.round }} / {{ phase.totalRounds }} · results</p>
+        <template v-if="myRow">
+          <p class="phone-room__delta" :class="{ 'is-zero': myRow.delta === 0 }" data-testid="my-delta">
+            {{ myRow.delta > 0 ? `+${myRow.delta}` : 'no points' }}
+          </p>
+          <p class="phone-room__rank hand">
+            you're <strong>{{ ordinal(myRow.rank) }}</strong>
+            <span v-if="rankChange > 0" class="phone-room__up">▲ {{ rankChange }}</span>
+            <span v-else-if="rankChange < 0" class="phone-room__down">▼ {{ -rankChange }}</span>
+          </p>
+          <p class="phone-room__note">
+            {{ myRow.delta > 0 ? 'Your drawing won some duels!' : 'Next round is yours, keep going!' }}
+          </p>
+        </template>
+        <p v-else class="phone-room__note">
+          {{ results?.totalVotes ?? 0 }} votes this round. Look at the big screen for the winners!
+        </p>
       </section>
 
       <section v-else-if="isDrawing" :key="`draw-${phase.round}`" class="phone-room__drawing">
@@ -113,6 +189,9 @@ const mood = computed(() => {
         <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
         <p v-if="phase.status === 'drawing'" class="phone-room__note">
           Players are drawing right now. Watch the big screen, the duels start soon!
+        </p>
+        <p v-else-if="phase.status === 'voting'" class="phone-room__note">
+          Duels are on! Switch to <strong>vote</strong> to judge them too.
         </p>
       </section>
     </Transition>
@@ -200,6 +279,40 @@ const mood = computed(() => {
     gap: f.space(3);
   }
 
+  &__voting {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: f.space(4);
+  }
+
+  &__delta {
+    margin: f.space(2) 0 0;
+    font-family: var(--font-hand);
+    font-size: f.font-size('3xl');
+    line-height: 1;
+    color: var(--marker-green);
+    animation: delta-pop f.duration('epic') f.ease('bounce');
+
+    &.is-zero {
+      font-size: f.font-size('2xl');
+      color: f.c('text-muted');
+    }
+  }
+
+  &__rank,
+  &__final {
+    margin: f.space(2) 0;
+    font-size: f.font-size('xl');
+  }
+
+  &__up {
+    color: var(--marker-green);
+  }
+
+  &__down {
+    color: var(--marker-red);
+  }
+
   &__brief {
     display: grid;
     gap: f.space(1);
@@ -277,6 +390,18 @@ const mood = computed(() => {
 
   &:nth-child(3) {
     animation-delay: 0.4s;
+  }
+}
+
+@keyframes delta-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-20deg);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.2) rotate(4deg);
   }
 }
 
