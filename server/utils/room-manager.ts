@@ -6,6 +6,7 @@ import {
   type DrawingsRepository,
 } from '../repositories/drawings'
 import { createVotesRepository, ensureVoteIndexes, type VotesRepository } from '../repositories/votes'
+import { createUsersRepository, ensureUserIndexes, type UsersRepository } from '../repositories/users'
 
 let manager: RoomManager | null = null
 let repoPromise: Promise<RoomsRepository> | null = null
@@ -54,5 +55,23 @@ export function useRoomManager(): RoomManager {
   return manager
 }
 
-/** The repositories for read-only REST handlers (gallery, statistics). */
-export const useRepositories = () => ({ rooms: roomsRepo, drawings: drawingsRepo, votes: votesRepo })
+let usersPromise: Promise<UsersRepository> | null = null
+async function usersRepo(): Promise<UsersRepository> {
+  usersPromise ??= (async () => {
+    const db = await useDb()
+    await ensureUserIndexes(db)
+    return createUsersRepository(db)
+  })().catch((err: unknown) => {
+    usersPromise = null
+    throw err
+  })
+  return usersPromise
+}
+
+/** The repositories for REST handlers that do not go through the room manager (gallery, statistics, accounts). */
+export const useRepositories = () => ({
+  rooms: roomsRepo,
+  drawings: drawingsRepo,
+  votes: votesRepo,
+  users: usersRepo,
+})

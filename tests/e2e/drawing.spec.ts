@@ -82,17 +82,22 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
     .toBeGreaterThan(100)
 
   // The wall fits every host screen format: no tile leaves the viewport.
+  const layout = async () =>
+    JSON.stringify(await Promise.all((await wall.getByRole('listitem').all()).map((t) => t.boundingBox())))
   for (const [name, viewport] of Object.entries(HOST_VIEWPORTS)) {
+    const current = host.page.viewportSize()
+    const resized = current?.width !== viewport.width || current?.height !== viewport.height
+    const previous = resized ? await layout() : null
     await host.page.setViewportSize(viewport)
-    // The grid re-fits after a ResizeObserver callback; on a busy machine a fixed short wait can measure the old
-    // layout. Wait (up to the usual 5 s) for the layout to settle, then check every tile exactly as before.
-    const fits = async () => {
-      const boxes = await Promise.all((await wall.getByRole('listitem').all()).map((t) => t.boundingBox()))
-      return boxes.every(
-        (b) => !!b && b.x + b.width <= viewport.width + 1 && b.y + b.height <= viewport.height + 1,
-      )
+    // Right after the resize the old format's layout is still there; then the grid re-fits (ResizeObserver) and the
+    // tiles slide into place (FLIP move animation, ~300 ms). Wait (up to the usual 5 s) until the layout has changed
+    // for the new format and two samples 150 ms apart are identical, then check every tile exactly as before.
+    const settled = async () => {
+      const first = await layout()
+      await host.page.waitForTimeout(150)
+      return first !== previous && first === (await layout())
     }
-    await expect.poll(fits, { message: `${name}: every tile inside the screen` }).toBe(true)
+    await expect.poll(settled, { message: `${name}: the wall layout settles` }).toBe(true)
     for (const tile of await wall.getByRole('listitem').all()) {
       const box = (await tile.boundingBox())!
       expect(box.x + box.width, `${name}: tile inside the screen width`).toBeLessThanOrEqual(

@@ -2,7 +2,7 @@ import { CreateRoomRequestSchema, RoomSettingsSchema, type CreateRoomResponse } 
 
 /**
  * POST /api/rooms — create a game. No account needed: the creator becomes the host
- * and receives the host token in an httpOnly cookie.
+ * and receives the host token in an httpOnly cookie. A signed-in creator also becomes the owner.
  */
 export default defineEventHandler(async (event): Promise<CreateRoomResponse> => {
   rateLimit(event, 'rooms:create', Number(useRuntimeConfig(event).createRateLimit) || 10, 60_000)
@@ -10,8 +10,10 @@ export default defineEventHandler(async (event): Promise<CreateRoomResponse> => 
   const settings = RoomSettingsSchema.parse(body.settings ?? {})
 
   const hostToken = createToken()
+  // Signed in? The game appears in "my games" (accounts are optional: no session, no owner).
+  const { user } = await getUserSession(event)
   const room = await useRoomManager()
-    .createRoom({ settings, hostTokenHash: hashToken(hostToken) })
+    .createRoom({ settings, hostTokenHash: hashToken(hostToken), ownerId: user?.id ?? null })
     .catch(toHttpError)
 
   setSessionCookie(event, hostCookieName(room.code), hostToken)

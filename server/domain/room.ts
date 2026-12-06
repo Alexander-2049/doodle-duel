@@ -37,6 +37,8 @@ export interface RoomState {
   createdAt: number
   /** Results of the last finished round (shown in the results phase and on the final podium). */
   lastResults?: RoundResults | null
+  /** The account that created the game (optional accounts, ADR-0005); null for anonymous hosts. */
+  ownerId?: string | null
   /** Drawings the host hid (moderation), as "round:participantId". Optional: older rooms have none. */
   hiddenDrawings?: string[]
 }
@@ -50,8 +52,10 @@ export function createRoom(input: {
   hostTokenHash: string
   settings: RoomSettings
   now: number
+  ownerId?: string | null
 }): RoomState {
   return {
+    ownerId: input.ownerId ?? null,
     code: input.code,
     hostTokenHash: input.hostTokenHash,
     settings: input.settings,

@@ -13,6 +13,8 @@ const server = spawn(process.execPath, ['.output/server/index.mjs'], {
     PORT: port,
     NUXT_MONGO_URI: replSet.getUri(),
     NUXT_MONGO_DB_NAME: 'doodle-duel-e2e',
+    // Synthetic secret for the throw-away test server only (production builds need one to seal sessions).
+    NUXT_APP_SECRET: process.env.NUXT_APP_SECRET ?? 'e2e-only-app-secret-not-used-anywhere-else-0123',
   },
 })
 

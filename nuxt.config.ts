@@ -5,7 +5,7 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
-  modules: ['@nuxt/eslint'],
+  modules: ['@nuxt/eslint', 'nuxt-auth-utils'],
 
   // Game components are used by their own names (<HostScreen>, <AvatarImage>), without a `Game` prefix.
   components: [{ path: '~/components/game', pathPrefix: false }, '~/components'],
@@ -36,6 +36,15 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // Optional accounts (nuxt-auth-utils, ADR-0005): sealed session cookie. The sealing key is derived from Nuxt's
+    // appSecret: NUXT_APP_SECRET (at least 32 characters, never committed; generated automatically in dev).
+    // `secure` is off by default because a game on a local network runs over plain http (192.168.x.x); set
+    // NUXT_SESSION_COOKIE_SECURE=true behind https.
+    session: {
+      name: 'dd-session',
+      maxAge: 60 * 60 * 24 * 30,
+      cookie: { sameSite: 'lax', secure: false },
+    },
     // Overridden by NUXT_MONGO_URI / NUXT_MONGO_DB_NAME environment variables.
     mongoUri: 'mongodb://127.0.0.1:27017/?replicaSet=rs0',
     mongoDbName: 'doodle-duel',

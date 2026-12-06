@@ -4,6 +4,7 @@ import { ROOM_CODE_REGEX, type CreateRoomResponse } from '#shared/schemas/room'
 
 definePageMeta({ layout: 'app' })
 const { t } = useI18n()
+const { loggedIn, user } = useUserSession()
 useHead({ title: () => t('home.pageTitle') })
 
 const { data: health } = await useFetch<HealthResponse>('/api/health', { ignoreResponseError: true })
@@ -54,6 +55,9 @@ async function join() {
           t('home.create')
         }}</UiButton>
         <p v-if="createError" class="home__error" role="alert">{{ createError }}</p>
+        <NuxtLink to="/account" class="home__account" data-testid="account-link">{{
+          loggedIn ? t('account.myGamesLink', { name: user?.name ?? '' }) : t('account.homeLink')
+        }}</NuxtLink>
       </UiCard>
 
       <UiCard taped :tilt="1.4" class="home__card home__card--join">
@@ -225,6 +229,16 @@ $title-size: f.font-size('3xl');
 @keyframes ping {
   70% {
     box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+.home__account {
+  font-size: 0.9rem;
+  color: inherit;
+
+  // Short phones: the screen belongs to the two main actions; the 👤 icon in the header still leads to /account.
+  @media (height <= 40rem) and (width <= 40rem) {
+    display: none;
   }
 }
 </style>

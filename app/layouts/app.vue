@@ -5,6 +5,8 @@
  * `main` scrolls only as a last resort (very small screens, open keyboard).
  */
 const { t } = useI18n()
+// The account entry only on the home page: in a room the header stays free of anything that leads away from the game.
+const route = useRoute()
 </script>
 
 <template>
@@ -12,6 +14,14 @@ const { t } = useI18n()
     <header class="app-shell__header">
       <NuxtLink to="/" class="app-shell__home" :aria-label="t('common.home')"><AppLogo size="sm" /></NuxtLink>
       <div class="app-shell__tools">
+        <NuxtLink
+          v-if="route.path === '/'"
+          to="/account"
+          class="app-shell__account"
+          :aria-label="t('account.title')"
+          data-testid="header-account"
+          ><span aria-hidden="true">👤</span></NuxtLink
+        >
         <UiLangSwitch />
         <UiThemeToggle />
       </div>
@@ -62,5 +72,13 @@ const { t } = useI18n()
     overflow: hidden auto;
     overscroll-behavior: contain;
   }
+}
+
+.app-shell__account {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  text-decoration: none;
 }
 </style>

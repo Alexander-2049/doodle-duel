@@ -24,6 +24,11 @@ export async function ensureRoomIndexes(db: Db): Promise<void> {
     { key: { expiresAt: 1 }, name: 'ttl_expiresAt', expireAfterSeconds: 0 },
     { key: { 'participants.tokenHash': 1 }, name: 'participant_token' },
     { key: { code: 1, createdAt: 1 }, name: 'game' },
+    {
+      key: { ownerId: 1, createdAt: -1 },
+      name: 'owner_games',
+      partialFilterExpression: { ownerId: { $type: 'string' } },
+    },
   ])
 }
 
@@ -111,6 +116,89 @@ export function createRoomsRepository(db: Db) {
         players: r?.totals[0]?.players ?? 0,
         topPrompts: r?.topPrompts ?? [],
       }
+    },
+
+    /**
+     * "My games" (AC4.2): the account's games, newest first, with numbers joined from the drawings and votes
+     * collections ($lookup) and the winner picked inside the pipeline ($sortArray).
+     */
+    async findByOwner(ownerId: string, limit = 50) {
+      return rooms
+        .aggregate<{
+          code: string
+          createdAt: number
+          status: RoomState['status']
+          rounds: number
+          participants: number
+          drawings: number
+          votes: number
+          winner: string | null
+        }>([
+          { $match: { ownerId } },
+          { $sort: { createdAt: -1 } },
+          { $limit: limit },
+          {
+            $lookup: {
+              from: 'drawings',
+              let: { code: '$code', created: '$createdAt' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [{ $eq: ['$roomCode', '$$code'] }, { $eq: ['$roomCreatedAt', '$$created'] }],
+                    },
+                    blank: false,
+                  },
+                },
+                { $count: 'n' },
+              ],
+              as: 'drawingCount',
+            },
+          },
+          {
+            $lookup: {
+              from: 'votes',
+              let: { code: '$code', created: '$createdAt' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [{ $eq: ['$roomCode', '$$code'] }, { $eq: ['$roomCreatedAt', '$$created'] }],
+                    },
+                  },
+                },
+                { $count: 'n' },
+              ],
+              as: 'voteCount',
+            },
+          },
+          {
+            $addFields: {
+              best: {
+                $first: { $sortArray: { input: '$participants', sortBy: { score: -1, joinedAt: 1 } } },
+              },
+            },
+          },
+          {
+            $project: {
+              _id: 0,
+              code: 1,
+              createdAt: 1,
+              status: 1,
+              rounds: '$round',
+              participants: { $size: '$participants' },
+              drawings: { $ifNull: [{ $first: '$drawingCount.n' }, 0] },
+              votes: { $ifNull: [{ $first: '$voteCount.n' }, 0] },
+              winner: { $cond: [{ $gt: ['$best.score', 0] }, '$best.nickname', null] },
+            },
+          },
+        ])
+        .toArray()
+    },
+
+    /** Account deleted: its games stay (other people played them) but no longer point to it. */
+    async forgetOwner(ownerId: string): Promise<void> {
+      await rooms.updateMany({ ownerId }, { $set: { ownerId: null } })
     },
 
     /** Persists the whole room state (rooms are small; the RoomManager serialises writes per room). */

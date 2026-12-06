@@ -241,7 +241,11 @@ export class RoomManager {
 
   // ---- Commands -------------------------------------------------------------
 
-  async createRoom(input: { settings: RoomSettings; hostTokenHash: string }): Promise<RoomState> {
+  async createRoom(input: {
+    settings: RoomSettings
+    hostTokenHash: string
+    ownerId?: string | null
+  }): Promise<RoomState> {
     const repo = await this.deps.repo()
     for (let attempt = 0; attempt < 8; attempt++) {
       const state = createRoom({
@@ -249,6 +253,7 @@ export class RoomManager {
         hostTokenHash: input.hostTokenHash,
         settings: input.settings,
         now: this.now(),
+        ownerId: input.ownerId ?? null,
       })
       try {
         await repo.insert(state)

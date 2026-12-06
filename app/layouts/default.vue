@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { t } = useI18n()
+const { loggedIn, user } = useUserSession()
 </script>
 
 <template>
@@ -7,6 +8,15 @@ const { t } = useI18n()
     <header class="layout__header">
       <NuxtLink to="/" class="layout__home" :aria-label="t('common.home')"><AppLogo size="sm" /></NuxtLink>
       <div class="layout__tools">
+        <NuxtLink
+          to="/account"
+          class="layout__account"
+          :aria-label="t('account.title')"
+          data-testid="header-account"
+        >
+          <span aria-hidden="true">👤</span>
+          <span class="layout__account-name">{{ loggedIn ? user?.name : t('account.login') }}</span>
+        </NuxtLink>
         <UiLangSwitch />
         <UiThemeToggle />
       </div>
@@ -49,6 +59,22 @@ const { t } = useI18n()
     max-width: 72rem;
     padding: f.space(4) f.fluid(16px, 48px);
     margin-inline: auto;
+  }
+}
+
+.layout__account {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.4rem;
+  color: inherit;
+  text-decoration: none;
+
+  @media (width < 34rem) {
+    .layout__account-name {
+      display: none;
+    }
   }
 }
 </style>

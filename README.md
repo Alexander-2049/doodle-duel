@@ -16,6 +16,7 @@ Final project for the **Web Programming** course (TSI, 7th semester).
 | Styles              | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors)                                                                         |
 | Tests               | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright                                                                             |
 | Avatars, UI details | DiceBear Open Peeps (CC0), sharp (photo re-encoding), rough.js, uqr (QR codes), GSAP (free “Standard no-charge” licence), canvas-confetti (ISC) |
+| Accounts            | nuxt-auth-utils (MIT): sealed httpOnly session cookie, scrypt password hashes                                                                   |
 | Hosting (planned)   | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services)                                             |
 
 ---
@@ -68,6 +69,12 @@ host can hide a drawing (projector card or gallery), and it disappears for every
 
 **Rate limits.** Per IP and minute: `NUXT_CREATE_RATE_LIMIT` (games, default 10) and `NUXT_JOIN_RATE_LIMIT` (joins,
 default 20). The E2E suite raises both, because every browser in it comes from localhost.
+
+**Accounts (optional).** `/account`: email + password; signed in, the games you create are listed there with links to
+their galleries. Production needs `NUXT_APP_SECRET` (at least 32 random characters, e.g. `openssl rand -base64 32`):
+the session cookie is sealed with a key derived from it; dev generates one. Behind https set
+`NUXT_SESSION_COOKIE_SECURE=true`. Deleting an account removes the email, name and password at once; hosted games
+expire with everyone else's after 30 days.
 
 **Load test / demo safety net.** `npm run bots -- --code ABCDE --count 30` (start the server with
 `NUXT_JOIN_RATE_LIMIT=200`, all bots share one IP). See [changes/08](changes/08-hud-and-bots.md).

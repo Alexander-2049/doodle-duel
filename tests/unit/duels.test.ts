@@ -95,9 +95,21 @@ describe('duels', () => {
           const rng = () => r
           for (const v of voterSeq) {
             const voter = `p${v}` // p0..p(n-1) are authors, the others only vote
+            // The pairs this voter may get: not seen yet, not containing their own drawing.
+            const seen = new Set(s.seen[voter] ?? [])
+            const ownIds = new Set(s.entries.filter((e) => e.participantId === voter).map((e) => e.drawingId))
+            const eligible = allPairs(s).filter((k) => !seen.has(k) && !pairOf(k).some((d) => ownIds.has(d)))
+            const before = { ...s.shown }
             const a = assignNext(s, voter, rng)
             s = a.state
-            if (!a.pairKey) continue
+            // Nothing eligible ⇔ no duel.
+            if (!a.pairKey) {
+              if (eligible.length > 0) return false
+              continue
+            }
+            // The balancing rule itself: the assigned pair was among the least shown of this voter's options.
+            const least = Math.min(...eligible.map((k) => before[k] ?? 0))
+            if (!eligible.includes(a.pairKey) || (before[a.pairKey] ?? 0) !== least) return false
             const [x, y] = pairOf(a.pairKey)
             const own = s.entries.filter((e) => e.participantId === voter).map((e) => e.drawingId)
             if (own.includes(x) || own.includes(y)) return false
@@ -107,10 +119,10 @@ describe('duels', () => {
           }
           // No voter saw a pair twice.
           for (const keys of Object.values(s.seen)) if (new Set(keys).size !== keys.length) return false
-          // Coverage: shown counts differ by at most the number of distinct voters' restrictions; with
-          // the "least shown first" rule the spread among pairs is bounded by 2 for these sizes.
-          const counts = allPairs(s).map((k) => s.shown[k] ?? 0)
-          return Math.max(...counts) - Math.min(...counts) <= 2 || voterSeq.length < allPairs(s).length
+          // No global "spread ≤ 2" bound: voters' restrictions (own drawing, pairs already seen) can force one
+          // pair to be shown more, e.g. n=3, voters [p3,p6,p3,p4,p2,p6,p6], rng=0 → shown 4/1/2, every step
+          // still choosing a least-shown option. The rule is checked at every assignment above instead.
+          return true
         },
       ),
     )
