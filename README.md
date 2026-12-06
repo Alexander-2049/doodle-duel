@@ -15,7 +15,7 @@ Final project for the **Web Programming** course (TSI, 7th semester).
 | Database            | MongoDB (NoSQL)                                                                                     |
 | Styles              | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors)                             |
 | Tests               | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright                                 |
-| Avatars, UI details | DiceBear (Open Peeps / Notionists), rough.js, GSAP, canvas-confetti                                 |
+| Avatars, UI details | DiceBear Open Peeps (CC0), rough.js, uqr (QR codes), GSAP, canvas-confetti                          |
 | Hosting (planned)   | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services) |
 
 ---
@@ -35,10 +35,10 @@ Final project for the **Web Programming** course (TSI, 7th semester).
 - [ ] 3. Implement at least **5 dynamic elements**.
 - [x] 4. Use **advanced stylesheet techniques**, e.g. SASS.
 - [x] 5. Use the learned tools: **style preprocessors and postprocessors**.
-- [ ] 6. Use a **database** of choice (preferably SQL/NoSQL from the course).
-  - [ ] 6.1. Use **NoSQL** (bonus points). Chosen: MongoDB.
+- [x] 6. Use a **database** of choice (preferably SQL/NoSQL from the course).
+  - [x] 6.1. Use **NoSQL** (bonus points). Chosen: MongoDB.
   - 6.2. Text databases and SQLite count as minimum complexity (not used).
-- [ ] 7. Use **RESTful APIs** (adds to complexity).
+- [x] 7. Use **RESTful APIs** (adds to complexity).
 - [ ] 8. Follow **best practices** in web programming (Web Application Construction course).
 
 The checklist is updated as features land. Every step is documented in [`changes/`](changes/README.md).

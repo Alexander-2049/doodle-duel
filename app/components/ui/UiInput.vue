@@ -27,7 +27,9 @@ const props = withDefaults(
 
 const autoId = useId()
 const inputId = computed(() => props.id ?? autoId)
-const describedBy = computed(() => (props.error ? `${inputId.value}-error` : props.hint ? `${inputId.value}-hint` : undefined))
+const describedBy = computed(() =>
+  props.error ? `${inputId.value}-error` : props.hint ? `${inputId.value}-hint` : undefined,
+)
 </script>
 
 <template>
@@ -44,12 +46,16 @@ const describedBy = computed(() => (props.error ? `${inputId.value}-error` : pro
         :inputmode="inputmode"
         :aria-invalid="!!error || undefined"
         :aria-describedby="describedBy"
-      >
+      />
       <UiRough shape="underline" :seed="inputId.length + 3" :roughness="1.6" class="ui-input__line" />
-      <span v-if="maxlength" class="ui-input__count" aria-hidden="true">{{ model.length }}/{{ maxlength }}</span>
+      <span v-if="maxlength" class="ui-input__count" aria-hidden="true"
+        >{{ model.length }}/{{ maxlength }}</span
+      >
     </div>
     <Transition name="shake">
-      <p v-if="error" :id="`${inputId}-error`" :key="error" class="ui-input__error" role="alert">{{ error }}</p>
+      <p v-if="error" :id="`${inputId}-error`" :key="error" class="ui-input__error" role="alert">
+        {{ error }}
+      </p>
       <p v-else-if="hint" :id="`${inputId}-hint`" class="ui-input__hint">{{ hint }}</p>
     </Transition>
   </div>

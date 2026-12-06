@@ -8,7 +8,11 @@ withDefaults(defineProps<{ color?: string; tilt?: number; pop?: boolean }>(), {
 </script>
 
 <template>
-  <span class="ui-sticker hand" :class="{ 'ui-sticker--pop': pop }" :style="{ '--bg': color, '--tilt': `${tilt}deg` }">
+  <span
+    class="ui-sticker hand"
+    :class="{ 'ui-sticker--pop': pop }"
+    :style="{ '--bg': color, '--tilt': `${tilt}deg` }"
+  >
     <slot />
   </span>
 </template>

@@ -7,9 +7,14 @@ export default defineNuxtConfig({
 
   modules: ['@nuxt/eslint'],
 
+  // Game components are used by their own names (<HostScreen>, <AvatarImage>), without a `Game` prefix.
+  components: [{ path: '~/components/game', pathPrefix: false }, '~/components'],
+
   css: ['@fontsource-variable/caveat', '@fontsource-variable/nunito', '~/assets/scss/main.scss'],
 
   vite: {
+    // Pre-bundle client deps up front so the dev server does not reload mid-session.
+    optimizeDeps: { include: ['@dicebear/core', '@dicebear/open-peeps', 'uqr', 'roughjs', 'zod'] },
     css: {
       preprocessorOptions: {
         // Components can `@use 'functions' as f;` / `@use 'mixins' as m;` without relative paths.

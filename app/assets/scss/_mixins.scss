@@ -88,7 +88,8 @@
     background: f.c('tape');
     box-shadow: 0 1px 2px f.c('shadow');
     transform: translateX(-50%) rotate($angle);
-    mask-image: linear-gradient(90deg, transparent 0 2%, #000 2% 98%, transparent 98%),
+    mask-image:
+      linear-gradient(90deg, transparent 0 2%, #000 2% 98%, transparent 98%),
       repeating-linear-gradient(0deg, #000 0 3px, transparent 3px 4px);
     mask-composite: intersect;
   }
@@ -96,8 +97,10 @@
 
 /// Hand-drawn highlighter stroke behind text.
 @mixin highlight($color: f.c('highlight')) {
-  background: linear-gradient(100deg, transparent 0.2em, $color 0.25em, $color 92%, transparent 96%) 0 85% / 100%
-    0.55em no-repeat;
+  background-image: linear-gradient(100deg, transparent 0.2em, $color 0.25em, $color 92%, transparent 96%);
+  background-repeat: no-repeat;
+  background-position: 0 85%;
+  background-size: 100% 0.55em;
 }
 
 /// Wobbly hand-drawn corners for elements that do not use rough.js.

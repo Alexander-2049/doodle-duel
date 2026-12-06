@@ -1,0 +1,293 @@
+<script setup lang="ts">
+/** The projector screen: lobby with live participants, QR, start button; later the game itself. */
+const props = defineProps<{ code: string }>()
+
+const { status, participants, phase, lastError, send, rtt } = useRoomSocket(props.code, 'host')
+const now = useServerNow()
+// Composables must run during setup, not lazily inside computed().
+const origin = useRequestURL().origin
+const joinUrl = computed(() => `${origin}/r/${props.code}`)
+const prettyUrl = computed(() => joinUrl.value.replace(/^https?:\/\//, ''))
+
+const byJoin = computed(() => [...participants.value].sort((a, b) => a.joinedAt - b.joinedAt))
+const online = computed(() => participants.value.filter((p) => p.connected))
+const counts = computed(() => ({
+  player: online.value.filter((p) => p.role === 'player').length,
+  voter: online.value.filter((p) => p.role === 'voter').length,
+  spectator: online.value.filter((p) => p.role === 'spectator').length,
+}))
+const canStart = computed(() => counts.value.player >= 2)
+const inLobby = computed(() => !phase.value || phase.value.status === 'lobby')
+const remaining = computed(() => (phase.value?.endsAt ? Math.max(0, phase.value.endsAt - now.value) : 0))
+
+// Milestones: a paper plane flies by when the 10th, 25th, 50th participant joins.
+const plane = ref<string | null>(null)
+watch(
+  () => participants.value.length,
+  (n, old) => {
+    for (const milestone of [10, 25, 50]) {
+      if (old !== undefined && old < milestone && n >= milestone) {
+        plane.value = `${milestone} people in the room!`
+        setTimeout(() => (plane.value = null), 3300)
+      }
+    }
+  },
+)
+
+function start() {
+  send({ t: 'host', action: 'start' })
+}
+function end() {
+  send({ t: 'host', action: 'end' })
+}
+</script>
+
+<template>
+  <HostLayout>
+    <template #header>
+      <div class="hs-header">
+        <AppLogo size="md" />
+        <p class="hs-header__join">
+          <span class="hand">join at</span> <strong>{{ prettyUrl.replace(`/r/${code}`, '') }}/r/</strong>
+          <RoomCodeTiles :code="code" class="hs-header__code" />
+        </p>
+        <ConnectionBadge :status="status" :rtt="rtt" />
+      </div>
+    </template>
+
+    <template #stage>
+      <Transition name="stage" mode="out-in">
+        <div v-if="inLobby" key="lobby" class="hs-stage">
+          <div v-if="participants.length === 0" class="hs-stage__empty">
+            <JoinQr :url="joinUrl" class="hs-stage__qr" />
+            <p class="hand hs-stage__hint">
+              Scan the QR or open <strong>{{ prettyUrl }}</strong>
+            </p>
+          </div>
+          <TransitionGroup v-else tag="ul" name="pop" class="hs-stage__grid" data-testid="lobby">
+            <LobbyCard v-for="p in byJoin" :key="p.id" :participant="p" />
+          </TransitionGroup>
+        </div>
+
+        <div v-else-if="phase && phase.status !== 'finished'" key="round" class="hs-round">
+          <p class="hand hs-round__label">round {{ phase.round }} / {{ phase.totalRounds }}</p>
+          <h1 class="hs-round__prompt">«{{ phase.prompt }}»</h1>
+          <UiPencilTimer
+            v-if="phase.durationMs"
+            :remaining-ms="remaining"
+            :total-ms="phase.durationMs"
+            class="hs-round__timer"
+          />
+          <p class="hs-round__note">The live drawing wall arrives in the next build step.</p>
+        </div>
+
+        <div v-else key="finished" class="hs-round">
+          <h1 class="hs-round__prompt">Game over 🏁</h1>
+          <NuxtLink to="/">Start a new game</NuxtLink>
+        </div>
+      </Transition>
+    </template>
+
+    <template #side>
+      <div class="hs-side">
+        <JoinQr v-if="participants.length > 0 && inLobby" :url="joinUrl" class="hs-side__qr" />
+        <ul class="hs-side__counts" aria-label="Online participants">
+          <li>
+            <strong>{{ counts.player }}</strong> ✏️ players
+          </li>
+          <li>
+            <strong>{{ counts.voter }}</strong> 🗳️ voters
+          </li>
+          <li>
+            <strong>{{ counts.spectator }}</strong> 👀 watching
+          </li>
+        </ul>
+        <div v-if="inLobby" class="hs-side__actions">
+          <UiButton size="lg" :seed="51" :disabled="!canStart" @click="start">Start!</UiButton>
+          <p class="hs-side__hint">
+            {{ canStart ? 'Ready when you are.' : 'Waiting for at least 2 players…' }}
+          </p>
+        </div>
+        <UiButton v-else-if="phase?.status !== 'finished'" size="sm" variant="ghost" @click="end"
+          >end game</UiButton
+        >
+        <p v-if="lastError" class="hs-side__error" role="alert">{{ lastError.message }}</p>
+      </div>
+    </template>
+  </HostLayout>
+  <PaperPlane v-if="plane" :message="plane" />
+</template>
+
+<style scoped lang="scss">
+@use 'functions' as f;
+@use 'mixins' as m;
+
+.hs-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: f.space(4);
+  align-items: center;
+  justify-content: space-between;
+
+  &__join {
+    display: flex;
+    gap: f.space(2);
+    align-items: center;
+    margin: 0;
+    font-size: f.font-size('lg');
+  }
+
+  &__code {
+    font-size: f.font-size('2xl');
+  }
+}
+
+.hs-stage {
+  height: 100%;
+  overflow: hidden;
+
+  &__empty {
+    display: grid;
+    gap: f.space(4);
+    place-items: center;
+    height: 100%;
+  }
+
+  &__qr {
+    width: min(48cqmin, 22rem);
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: f.font-size('xl');
+    text-align: center;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(20cqw, 11rem), 1fr));
+    gap: f.fluid(8px, 20px);
+    align-content: start;
+    padding: f.space(3) 0 0;
+    margin: 0;
+    list-style: none;
+  }
+}
+
+.hs-round {
+  display: grid;
+  gap: f.space(4);
+  place-content: center;
+  justify-items: center;
+  height: 100%;
+  text-align: center;
+
+  &__label {
+    margin: 0;
+    font-size: f.font-size('xl');
+    color: f.c('text-muted');
+  }
+
+  &__prompt {
+    margin: 0;
+    font-size: f.font-size('3xl');
+
+    @include m.highlight;
+  }
+
+  &__timer {
+    width: min(60cqw, 40rem);
+  }
+
+  &__note {
+    color: f.c('text-muted');
+  }
+}
+
+.hs-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: f.space(4);
+  align-content: start;
+  align-items: flex-start;
+  height: 100%;
+  padding: f.space(3);
+  overflow: hidden;
+
+  &__qr {
+    width: min(42cqmin, 12rem);
+  }
+
+  &__counts {
+    display: grid;
+    gap: f.space(1);
+    padding: 0;
+    margin: 0;
+    font-size: f.font-size('lg');
+    list-style: none;
+
+    strong {
+      display: inline-block;
+      min-width: 2ch;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  &__actions {
+    display: grid;
+    gap: f.space(2);
+  }
+
+  &__hint {
+    margin: 0;
+    font-size: f.font-size('sm');
+    color: f.c('text-muted');
+  }
+
+  &__error {
+    color: f.c('accent');
+  }
+}
+
+// New participants pop in, others glide to their new place (FLIP via move class).
+.pop-enter-active {
+  animation: pop-in f.duration('slow') f.ease('bounce');
+}
+
+.pop-leave-active {
+  position: absolute;
+  transition: opacity f.duration('base');
+}
+
+.pop-leave-to {
+  opacity: 0;
+}
+
+.pop-move {
+  transition: transform f.duration('slow') f.ease('emphasized');
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg) translateY(2rem);
+  }
+}
+
+.stage-enter-active,
+.stage-leave-active {
+  transition:
+    opacity f.duration('slow') f.ease('standard'),
+    transform f.duration('slow') f.ease('emphasized');
+}
+
+.stage-enter-from {
+  opacity: 0;
+  transform: scale(0.94) rotate(-1deg);
+}
+
+.stage-leave-to {
+  opacity: 0;
+  transform: scale(1.04) rotate(1deg);
+}
+</style>

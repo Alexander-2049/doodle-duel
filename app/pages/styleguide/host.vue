@@ -29,7 +29,14 @@ const remaining = ref(41_000)
     </template>
     <template #stage>
       <div class="demo-wall">
-        <UiCard v-for="(t, i) in tiles" :key="t" taped :tilt="seededBetween(t, -2.5, 2.5)" padding="sm" class="demo-wall__tile">
+        <UiCard
+          v-for="(t, i) in tiles"
+          :key="t"
+          taped
+          :tilt="seededBetween(t, -2.5, 2.5)"
+          padding="sm"
+          class="demo-wall__tile"
+        >
           <div class="demo-wall__canvas" />
           <span class="hand">{{ t }}</span>
           <span class="visually-hidden">tile {{ i + 1 }}</span>
@@ -39,7 +46,9 @@ const remaining = ref(41_000)
     <template #side>
       <UiCard padding="sm" :curl="false" class="demo-side">
         <h2>Leaderboard</h2>
-        <p>Viewport: <code data-testid="aspect">{{ aspect }}</code></p>
+        <p>
+          Viewport: <code data-testid="aspect">{{ aspect }}</code>
+        </p>
         <p class="demo-side__note">≤ 16:10 → bottom strip · wider → side column · portrait → stacked</p>
       </UiCard>
     </template>

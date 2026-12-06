@@ -1,0 +1,126 @@
+import fc from 'fast-check'
+import { describe, expect, it } from 'vitest'
+import {
+  addParticipant,
+  canStart,
+  createRoom,
+  endGame,
+  MAX_PARTICIPANTS,
+  setConnected,
+  setRole,
+  startGame,
+  type RoomState,
+} from '../../server/domain/room'
+
+const settings = { drawSec: 60, voteSec: 20, resultsSec: 10, rounds: 5 }
+const base = () => createRoom({ code: 'ABCDE', hostTokenHash: 'h', settings, now: 1000 })
+const join = (
+  state: RoomState,
+  nickname: string,
+  id = nickname,
+  role: 'player' | 'voter' | 'spectator' = 'player',
+) => {
+  const r = addParticipant(state, {
+    id,
+    nickname,
+    role,
+    avatar: { seed: id },
+    tokenHash: `t-${id}`,
+    joinedAt: 1,
+  })
+  if (!r.ok) throw new Error(r.error)
+  return r.value.state
+}
+
+describe('room domain', () => {
+  it('starts in the lobby with no participants', () => {
+    const s = base()
+    expect(s.status).toBe('lobby')
+    expect(s.participants).toEqual([])
+  })
+
+  it('rejects duplicate nicknames case-insensitively', () => {
+    const s = join(base(), 'Anna')
+    const r = addParticipant(s, {
+      id: 'x',
+      nickname: 'anna',
+      role: 'player',
+      avatar: { seed: 'x' },
+      tokenHash: 't',
+      joinedAt: 1,
+    })
+    expect(r).toEqual({ ok: false, error: 'nickname_taken' })
+  })
+
+  it('caps the number of participants', () => {
+    let s = base()
+    for (let i = 0; i < MAX_PARTICIPANTS; i++) s = join(s, `P${i}`)
+    const r = addParticipant(s, {
+      id: 'x',
+      nickname: 'late',
+      role: 'player',
+      avatar: { seed: 'x' },
+      tokenHash: 't',
+      joinedAt: 1,
+    })
+    expect(r).toEqual({ ok: false, error: 'room_full' })
+  })
+
+  it('needs two connected players to start; voters and spectators do not count', () => {
+    let s = join(join(base(), 'A'), 'B')
+    expect(canStart(s)).toEqual({ ok: false, error: 'not_enough_players' }) // not connected yet
+    s = setConnected(setConnected(s, 'A', true), 'B', true)
+    s = setRole(s, 'B', 'voter')
+    expect(canStart(s).ok).toBe(false)
+    s = setRole(s, 'B', 'player')
+    expect(canStart(s).ok).toBe(true)
+  })
+
+  it('startGame opens round 1 with the prompt and a deadline', () => {
+    let s = join(join(base(), 'A'), 'B')
+    s = setConnected(setConnected(s, 'A', true), 'B', true)
+    const r = startGame(s, { now: 5000, prompt: 'Cat astronaut' })
+    expect(r.ok && r.value).toMatchObject({
+      status: 'drawing',
+      round: 1,
+      prompt: 'Cat astronaut',
+      phaseEndsAt: 65_000,
+    })
+  })
+
+  it('never mutates its input (property)', () => {
+    fc.assert(
+      fc.property(fc.array(fc.string({ minLength: 2, maxLength: 16 }), { maxLength: 20 }), (names) => {
+        let s = base()
+        for (const [i, n] of names.entries()) {
+          const before = JSON.stringify(s)
+          const r = addParticipant(s, {
+            id: `id${i}`,
+            nickname: n,
+            role: 'player',
+            avatar: { seed: n },
+            tokenHash: `t${i}`,
+            joinedAt: i,
+          })
+          expect(JSON.stringify(s)).toBe(before)
+          if (r.ok) s = r.value.state
+        }
+        const ids = s.participants.map((p) => p.id)
+        expect(new Set(ids).size).toBe(ids.length)
+      }),
+    )
+  })
+
+  it('endGame finishes the room', () => {
+    expect(endGame(base()).status).toBe('finished')
+    const r = addParticipant(endGame(base()), {
+      id: 'x',
+      nickname: 'late',
+      role: 'player',
+      avatar: { seed: 'x' },
+      tokenHash: 't',
+      joinedAt: 1,
+    })
+    expect(r).toEqual({ ok: false, error: 'room_finished' })
+  })
+})

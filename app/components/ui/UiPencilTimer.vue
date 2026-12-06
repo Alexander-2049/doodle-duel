@@ -89,8 +89,7 @@ const urgent = computed(() => props.remainingMs > 0 && props.remainingMs <= prop
   &__body {
     flex: 1;
     background:
-      linear-gradient(180deg, transparent 33%, rgb(0 0 0 / 8%) 33% 66%, transparent 66%),
-      var(--marker-yellow);
+      linear-gradient(180deg, transparent 33%, rgb(0 0 0 / 8%) 33% 66%, transparent 66%), var(--marker-yellow);
   }
 
   &__tip {

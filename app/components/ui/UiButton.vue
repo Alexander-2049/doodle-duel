@@ -25,7 +25,11 @@ const fills: Record<string, string | undefined> = {
   <button
     :type="type"
     class="ui-button"
-    :class="[`ui-button--${variant}`, `ui-button--${size}`, { 'ui-button--block': block, 'is-loading': loading }]"
+    :class="[
+      `ui-button--${variant}`,
+      `ui-button--${size}`,
+      { 'ui-button--block': block, 'is-loading': loading },
+    ]"
     :disabled="disabled || loading"
     :aria-busy="loading || undefined"
   >

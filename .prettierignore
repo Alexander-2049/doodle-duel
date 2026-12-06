@@ -6,3 +6,6 @@ package-lock.json
 playwright-report
 test-results
 changes/assets
+
+# SCSS style is owned by Stylelint (Prettier explodes Sass maps)
+*.scss

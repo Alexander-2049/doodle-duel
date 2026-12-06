@@ -1,0 +1,216 @@
+<script setup lang="ts">
+import type { ParticipantRole } from '#shared/schemas/room'
+
+/** The participant's live view on a phone (lobby & phases). */
+const props = defineProps<{ code: string; participantId: string }>()
+
+const { status, participants, phase, lastError, send, rtt } = useRoomSocket(props.code, 'participant')
+const now = useServerNow()
+
+const me = computed(() => participants.value.find((p) => p.id === props.participantId))
+const players = computed(() => participants.value.filter((p) => p.role === 'player' && p.connected).length)
+const remaining = computed(() => (phase.value?.endsAt ? Math.max(0, phase.value.endsAt - now.value) : 0))
+
+const roles: { value: ParticipantRole; label: string }[] = [
+  { value: 'player', label: '✏️ play' },
+  { value: 'voter', label: '🗳️ vote' },
+  { value: 'spectator', label: '👀 watch' },
+]
+function changeRole(role: ParticipantRole) {
+  if (me.value?.role !== role) send({ t: 'role', role })
+}
+
+const mood = computed(() => {
+  if (!phase.value || phase.value.status === 'lobby') return 'happy' as const
+  if (phase.value.status === 'drawing') return 'focused' as const
+  return 'neutral' as const
+})
+</script>
+
+<template>
+  <div class="phone-room">
+    <header class="phone-room__top">
+      <span class="hand phone-room__code">room {{ code }}</span>
+      <ConnectionBadge :status="status" :rtt="rtt" />
+    </header>
+
+    <div v-if="me" class="phone-room__me">
+      <AvatarImage :avatar="me.avatar" :mood="mood" size="8rem" :label="`${me.nickname}'s avatar`" />
+      <p class="phone-room__name hand">{{ me.nickname }}</p>
+      <RoleSticker :role="me.role" />
+    </div>
+
+    <Transition name="phase" mode="out-in">
+      <section v-if="!phase || phase.status === 'lobby'" key="lobby" class="phone-room__panel">
+        <h1 class="phone-room__headline">You're in! 🎉</h1>
+        <p>Look at the big screen. The game starts when the host presses <strong>Start</strong>.</p>
+        <p class="phone-room__waiting hand">
+          {{ players }} {{ players === 1 ? 'player' : 'players' }} ready<span class="dots" aria-hidden="true"
+            ><i>.</i><i>.</i><i>.</i></span
+          >
+        </p>
+      </section>
+
+      <section v-else-if="phase.status === 'finished'" key="finished" class="phone-room__panel">
+        <h1 class="phone-room__headline">That's a wrap! 🏁</h1>
+        <p>Thanks for playing. Check the big screen for the final podium.</p>
+      </section>
+
+      <section v-else :key="`${phase.status}-${phase.round}`" class="phone-room__panel">
+        <p class="phone-room__round hand">round {{ phase.round }} / {{ phase.totalRounds }}</p>
+        <h1 class="phone-room__headline">{{ phase.prompt }}</h1>
+        <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
+        <p class="phone-room__note">The drawing canvas arrives in the next build step.</p>
+      </section>
+    </Transition>
+
+    <fieldset v-if="me" class="phone-room__roles">
+      <legend class="visually-hidden">Switch role</legend>
+      <button
+        v-for="r in roles"
+        :key="r.value"
+        type="button"
+        class="phone-room__role"
+        :class="{ 'is-active': me.role === r.value }"
+        :aria-pressed="me.role === r.value"
+        @click="changeRole(r.value)"
+      >
+        {{ r.label }}
+      </button>
+    </fieldset>
+
+    <p v-if="lastError" class="phone-room__error" role="alert">{{ lastError.message }}</p>
+  </div>
+</template>
+
+<style scoped lang="scss">
+@use 'functions' as f;
+
+.phone-room {
+  display: grid;
+  gap: f.space(5);
+  max-width: 28rem;
+  margin-inline: auto;
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  &__code {
+    font-size: f.font-size('lg');
+  }
+
+  &__me {
+    display: grid;
+    gap: f.space(1);
+    justify-items: center;
+  }
+
+  &__name {
+    margin: 0;
+    font-size: f.font-size('xl');
+  }
+
+  &__panel {
+    text-align: center;
+  }
+
+  &__headline {
+    margin: 0 0 f.space(3);
+    font-size: f.font-size('2xl');
+  }
+
+  &__round {
+    margin: 0;
+    font-size: f.font-size('lg');
+    color: f.c('text-muted');
+  }
+
+  &__waiting {
+    font-size: f.font-size('xl');
+  }
+
+  &__note {
+    margin-top: f.space(4);
+    font-size: f.font-size('sm');
+    color: f.c('text-muted');
+  }
+
+  &__roles {
+    display: flex;
+    gap: f.space(2);
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  &__role {
+    min-height: 2.75rem;
+    padding: 0 f.space(3);
+    font: inherit;
+    color: f.c('text');
+    cursor: pointer;
+    background: f.c('surface');
+    border: 2px dashed f.c('line');
+    border-radius: f.radius('blob');
+    transition: transform f.duration('fast') f.ease('bounce');
+
+    &.is-active {
+      color: #22252b;
+      background: var(--marker-yellow);
+      border-style: solid;
+      transform: rotate(-2deg);
+    }
+  }
+
+  &__error {
+    color: f.c('accent');
+    text-align: center;
+  }
+}
+
+.dots i {
+  font-style: normal;
+  animation: dot 1.4s infinite;
+
+  &:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.2;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+.phase-enter-active,
+.phase-leave-active {
+  transition:
+    opacity f.duration('base') f.ease('standard'),
+    transform f.duration('base') f.ease('emphasized');
+}
+
+.phase-enter-from {
+  opacity: 0;
+  transform: translateY(1rem) rotate(2deg);
+}
+
+.phase-leave-to {
+  opacity: 0;
+  transform: translateY(-1rem) rotate(-2deg);
+}
+</style>

@@ -2,7 +2,18 @@
 useHead({ title: 'Styleguide · Doodle Duel' })
 
 const markers = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'brown']
-const themeColors = ['bg', 'surface', 'surface-2', 'text', 'text-muted', 'line', 'accent', 'accent-2', 'highlight', 'tape']
+const themeColors = [
+  'bg',
+  'surface',
+  'surface-2',
+  'text',
+  'text-muted',
+  'line',
+  'accent',
+  'accent-2',
+  'highlight',
+  'tape',
+]
 
 const nickname = ref('')
 const nicknameError = computed(() =>
@@ -32,8 +43,8 @@ function fakeLoad() {
   <div class="sg">
     <h1>Styleguide</h1>
     <p>
-      The sketchbook design system: SCSS tokens → CSS custom properties → components. Toggle the theme in the header
-      to see the <em>chalkboard</em> variant.
+      The sketchbook design system: SCSS tokens → CSS custom properties → components. Toggle the theme in the
+      header to see the <em>chalkboard</em> variant.
     </p>
 
     <section class="sg__section">
@@ -61,7 +72,9 @@ function fakeLoad() {
 
     <section class="sg__section">
       <h2>Typography</h2>
-      <p class="hand sg__hand">Caveat: hand-written headings &amp; labels (ĀāČčĒēĢģĪīĶķĻļŅņŠšŪūŽž, Кириллица)</p>
+      <p class="hand sg__hand">
+        Caveat: hand-written headings &amp; labels (ĀāČčĒēĢģĪīĶķĻļŅņŠšŪūŽž, Кириллица)
+      </p>
       <p>Nunito: readable UI text. The quick brown fox jumps over the lazy dog. 0123456789</p>
       <h1>Heading 1</h1>
       <h2>Heading 2</h2>
@@ -87,7 +100,13 @@ function fakeLoad() {
     <section class="sg__section sg__grid">
       <div>
         <h2>Inputs</h2>
-        <UiInput v-model="nickname" label="Your nickname" :maxlength="16" :error="nicknameError" hint="2–16 characters" />
+        <UiInput
+          v-model="nickname"
+          label="Your nickname"
+          :maxlength="16"
+          :error="nicknameError"
+          hint="2–16 characters"
+        />
       </div>
       <div>
         <h2>Pencil timer</h2>
