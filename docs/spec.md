@@ -46,12 +46,13 @@ A change takes effect from the next phase where it matters: a new player starts 
 
 Every participant has an **avatar** shown in the lobby, on the live wall, in duels (after voting), on the leaderboard and podium.
 
-- **Generator:** the open-source library [DiceBear](https://www.dicebear.com) (MIT), hand-drawn styles **Open Peeps**
-  and **Notionists** (both CC0 artwork), which fit the sketchbook look. The avatar is a small JSON config (style + options + seed), and the SVG is rendered from it.
+- **Generator:** the open-source library [DiceBear](https://www.dicebear.com) (MIT), hand-drawn style **Open Peeps**
+  (CC0 artwork by Pablo Stanley), which fits the sketchbook look. The game sets the **face** (mood) itself: happy in the lobby,
+  focused while drawing, sleepy when offline. The avatar is a small JSON config (style + options + seed), and the SVG is rendered from it.
 - **Editor:** hair, accessories, colours, background, “🎲 random”, live preview with a little idle animation (blink/bob).
 - **Photo as face (optional):** the user uploads a photo, crops it to the face (circle) and it replaces the avatar's face, while the hair and body stay.
-  The image is resized and converted on the client to 256×256 WebP. The server re-validates it (type sniffing, ≤ 200 KB),
-  re-encodes it (which strips EXIF/GPS) and stores it in MongoDB.
+  The client uploads a 512×512 crop (≤ 1 MB). The server detects the type from the bytes, re-encodes it to a 256×256 WebP
+  (which strips EXIF/GPS) and stores it in MongoDB (≈ 5–15 KB per photo).
 - **Persistence:** anonymous users keep the avatar in the browser (localStorage) and send it on join; account users store it in their profile.
 - **Privacy & moderation:** uploading needs an explicit consent tick; the host can hide any participant's photo (falls back to the drawn face);
   photos of anonymous participants are deleted with the room (TTL).

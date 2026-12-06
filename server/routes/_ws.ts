@@ -68,6 +68,11 @@ export default defineWebSocketHandler({
         await manager.changeRole(ctx.code, ctx.who.id, msg.role)
         return
       }
+      if (msg.t === 'moderate') {
+        if (ctx.who.kind !== 'host') throw new RoomError('not_host', 403, 'Only the host can do that.')
+        await manager.moderatePhoto(ctx.code, msg.participantId, msg.hidePhoto)
+        return
+      }
       if (msg.t === 'host') {
         if (ctx.who.kind !== 'host') throw new RoomError('not_host', 403, 'Only the host can do that.')
         if (msg.action === 'start') await manager.start(ctx.code)

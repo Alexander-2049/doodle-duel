@@ -4,14 +4,22 @@
 
 // ---- Responsive ----------------------------------------------------------
 
+@function -breakpoint($bp) {
+  @if not map.has-key(t.$breakpoint, $bp) {
+    @error 'Unknown breakpoint "#{$bp}". Available: #{map.keys(t.$breakpoint)}';
+  }
+
+  @return map.get(t.$breakpoint, $bp);
+}
+
 @mixin up($bp) {
-  @media (min-width: map.get(t.$breakpoint, $bp)) {
+  @media (min-width: -breakpoint($bp)) {
     @content;
   }
 }
 
 @mixin down($bp) {
-  @media (max-width: (map.get(t.$breakpoint, $bp) - 1px)) {
+  @media (max-width: (-breakpoint($bp) - 1px)) {
     @content;
   }
 }

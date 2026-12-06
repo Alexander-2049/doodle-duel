@@ -25,9 +25,10 @@ const roles: { value: ParticipantRole; title: string; text: string; icon: string
   { value: 'spectator', title: 'Watch', text: 'just look', icon: '👀' },
 ]
 
+const editing = ref(false)
 const rerollSpin = ref(0)
 function reroll() {
-  avatar.value = randomAvatar()
+  avatar.value = { ...randomAvatar(), photoId: avatar.value.photoId ?? null }
   rerollSpin.value++
 }
 
@@ -54,16 +55,30 @@ async function submit() {
 <template>
   <form class="join-form" novalidate @submit.prevent="submit">
     <div class="join-form__avatar">
-      <AvatarImage :avatar="avatar" size="7.5rem" mood="happy" label="Your avatar" />
-      <UiButton size="sm" variant="secondary" :seed="31" aria-label="Random avatar" @click="reroll">
-        <span
-          class="join-form__dice"
-          :style="{ transform: `rotate(${rerollSpin * 360}deg)` }"
-          aria-hidden="true"
-          >🎲</span
-        >
-        shuffle
-      </UiButton>
+      <button
+        type="button"
+        class="join-form__avatar-btn"
+        aria-label="Customise your avatar"
+        @click="editing = true"
+      >
+        <AvatarImage :avatar="avatar" size="7.5rem" mood="happy" />
+        <span class="join-form__edit-badge" aria-hidden="true">✏️</span>
+      </button>
+      <div class="join-form__avatar-actions">
+        <UiButton size="sm" variant="secondary" :seed="31" aria-label="Random avatar" @click="reroll">
+          <span
+            class="join-form__dice"
+            :style="{ transform: `rotate(${rerollSpin * 360}deg)` }"
+            aria-hidden="true"
+            >🎲</span
+          >
+          shuffle
+        </UiButton>
+        <UiButton size="sm" variant="ghost" @click="editing = true">customise</UiButton>
+      </div>
+      <UiSheet v-model:open="editing" title="Your avatar">
+        <AvatarEditor v-model="avatar" @done="editing = false" />
+      </UiSheet>
     </div>
 
     <UiInput
@@ -111,6 +126,43 @@ async function submit() {
     flex-direction: column;
     gap: f.space(3);
     align-items: center;
+  }
+
+  &__avatar-btn {
+    position: relative;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    transition: transform f.duration('fast') f.ease('bounce');
+
+    &:hover {
+      transform: rotate(-4deg) scale(1.03);
+    }
+
+    &:focus-visible {
+      outline: 3px dashed f.c('focus');
+      outline-offset: 4px;
+    }
+  }
+
+  &__edit-badge {
+    position: absolute;
+    right: 0;
+    bottom: 0.2rem;
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    background: f.c('surface');
+    border: 2px solid f.c('line');
+    border-radius: 50%;
+  }
+
+  &__avatar-actions {
+    display: flex;
+    gap: f.space(2);
   }
 
   &__dice {

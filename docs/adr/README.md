@@ -11,5 +11,5 @@ Short records of decisions that are expensive to change. Format: Context → Dec
 | [0005](0005-identity-anonymous-tokens.md)          | Anonymous token-based identity, optional accounts                                     | Accepted |
 | [0006](0006-stroke-format.md)                      | Drawings as normalised vector strokes                                                 | Accepted |
 | [0007](0007-styling-scss-postcss.md)               | SCSS design tokens + PostCSS pipeline, no CSS framework                               | Accepted |
-| [0008](0008-avatars-dicebear-photo-face.md)        | Avatars with DiceBear (Open Peeps / Notionists) + optional photo face                 | Accepted |
+| [0008](0008-avatars-dicebear-photo-face.md)        | Avatars with DiceBear Open Peeps + optional photo face (sharp re-encoding)            | Accepted |
 | [0009](0009-look-and-motion.md)                    | Sketchbook look, GSAP choreography for rare events, layouts for any host aspect ratio | Accepted |

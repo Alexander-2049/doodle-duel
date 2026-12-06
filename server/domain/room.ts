@@ -16,6 +16,8 @@ export interface Participant {
   score: number
   joinedAt: number
   connected: boolean
+  /** Set by the host: the uploaded photo is not shown to anyone (the drawn face is used). */
+  photoHidden?: boolean
 }
 
 export interface RoomState {
@@ -85,6 +87,19 @@ export function setRole(state: RoomState, id: string, role: ParticipantRole): Ro
   return updateParticipant(state, id, { role })
 }
 
+/** Replaces the avatar. A new photo is shown again even if the host hid the previous one. */
+export function setAvatar(state: RoomState, id: string, avatar: AvatarConfig): RoomState {
+  const current = state.participants.find((p) => p.id === id)
+  if (!current) return state
+  const newPhoto = !!avatar.photoId && avatar.photoId !== current.avatar.photoId
+  return updateParticipant(state, id, { avatar, photoHidden: newPhoto ? false : current.photoHidden })
+}
+
+/** Host moderation: hide or show a participant's photo face. */
+export function setPhotoHidden(state: RoomState, id: string, hidden: boolean): RoomState {
+  return updateParticipant(state, id, { photoHidden: hidden })
+}
+
 export function setConnected(state: RoomState, id: string, connected: boolean): RoomState {
   return updateParticipant(state, id, { connected })
 }
@@ -130,7 +145,10 @@ export function toPublicParticipant(p: Participant): PublicParticipant {
     id: p.id,
     nickname: p.nickname,
     role: p.role,
-    avatar: p.avatar,
+    // A hidden photo never leaves the server: everybody gets the drawn face instead.
+    avatar: p.photoHidden ? { ...p.avatar, photoId: null } : p.avatar,
+    hasPhoto: !!p.avatar.photoId,
+    photoHidden: !!p.photoHidden,
     connected: p.connected,
     score: p.score,
     joinedAt: p.joinedAt,

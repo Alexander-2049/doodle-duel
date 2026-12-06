@@ -30,12 +30,36 @@ export function randomAvatar(rng: () => number = Math.random): AvatarConfig {
 
 const cache = new Map<string, string>()
 
+/**
+ * Where the face sits in the Open Peeps 704×704 artwork (measured for every head shape, see changes/05).
+ * The drawn face group is emptied and the photo is clipped to this ellipse; facial hair and accessories
+ * (glasses, eye patch…) are drawn later in the SVG, so they stay on top of the photo.
+ */
+export const PHOTO_FACE_ELLIPSE = { cx: 440, cy: 378, rx: 110, ry: 122 } as const
+const FACE_GROUP = /<g transform="translate\(315 248\)">.*?<\/g>/
+
+export function photoUrl(photoId: string): string {
+  return `/api/avatars/photos/${photoId}`
+}
+
+function withPhotoFace(svg: string, photoId: string): string {
+  const { cx, cy, rx, ry } = PHOTO_FACE_ELLIPSE
+  const clipId = `dd-face-${photoId}`
+  const face =
+    `<g transform="translate(315 248)"></g>` +
+    `<defs><clipPath id="${clipId}"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>` +
+    `<image href="${photoUrl(photoId)}" x="${cx - rx}" y="${cy - ry}" width="${rx * 2}" height="${ry * 2}" ` +
+    `preserveAspectRatio="xMidYMid slice" clip-path="url(#${clipId})"/>` +
+    `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#000" stroke-width="9"/>`
+  return svg.replace(FACE_GROUP, face)
+}
+
 /** Renders an Open Peeps SVG (DiceBear, CC0 artwork by Pablo Stanley) with the face set by the mood. */
 export function renderAvatarSvg(config: AvatarConfig, mood: AvatarMood = 'neutral'): string {
   const key = `${JSON.stringify(config)}|${mood}`
   const hit = cache.get(key)
   if (hit) return hit
-  const svg = createAvatar(openPeeps, {
+  const raw = createAvatar(openPeeps, {
     seed: config.seed,
     head: config.head ? [config.head as never] : undefined,
     accessories: config.accessories ? [config.accessories as never] : undefined,
@@ -48,6 +72,7 @@ export function renderAvatarSvg(config: AvatarConfig, mood: AvatarMood = 'neutra
     face: [AVATAR_MOODS[mood] as never],
     maskProbability: 0,
   }).toString()
+  const svg = config.photoId ? withPhotoFace(raw, config.photoId) : raw
   if (cache.size > 500) cache.clear()
   cache.set(key, svg)
   return svg

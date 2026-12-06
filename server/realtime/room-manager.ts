@@ -8,7 +8,9 @@ import {
   createRoom,
   endGame,
   findByTokenHash,
+  setAvatar,
   setConnected,
+  setPhotoHidden,
   setRole,
   startGame,
   toPhase,
@@ -166,6 +168,22 @@ export class RoomManager {
 
   async changeRole(code: string, participantId: string, role: ParticipantRole): Promise<void> {
     await this.mutate(code, (state) => ({ state: setRole(state, participantId, role), result: undefined }))
+  }
+
+  async changeAvatar(code: string, participantId: string, avatar: AvatarConfig): Promise<void> {
+    await this.mutate(code, (state) => ({
+      state: setAvatar(state, participantId, avatar),
+      result: undefined,
+    }))
+  }
+
+  async moderatePhoto(code: string, participantId: string, hidden: boolean): Promise<void> {
+    await this.mutate(code, (state) => {
+      if (!state.participants.some((p) => p.id === participantId)) {
+        throw new RoomError('participant_not_found', 404, 'No such participant.')
+      }
+      return { state: setPhotoHidden(state, participantId, hidden), result: undefined }
+    })
   }
 
   async start(code: string): Promise<void> {

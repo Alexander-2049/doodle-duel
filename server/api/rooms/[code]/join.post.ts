@@ -15,6 +15,8 @@ export default defineEventHandler(async (event): Promise<PublicParticipant> => {
     })
   }
 
+  await assertPhotoExists(body.avatar.photoId)
+
   const manager = useRoomManager()
   // Already joined from this browser? Return the existing seat instead of creating a second one.
   const existingToken = getCookie(event, participantCookieName(code))

@@ -160,12 +160,16 @@ erDiagram
   }
   AVATAR_PHOTOS {
     ObjectId _id
-    ObjectId roomId "or userId"
-    binary webp "256x256, <=200KB, EXIF stripped"
-    bool hidden
-    date expiresAt "TTL for anonymous"
+    binary data "WebP 256x256, re-encoded by sharp, no metadata"
+    string contentType
+    int bytes
+    date createdAt
+    date expiresAt "TTL index, 30 days"
   }
 ```
+
+Avatar photos are referenced from `participants[].avatar.photoId`. Hiding a photo is a flag on the participant
+(`photoHidden`), not on the photo, so the host's decision is per room and the hidden id never leaves the server.
 
 Embedded vs referenced: participants are embedded in the room (bounded, always read together).
 Drawings and votes are separate collections: they grow with players × rounds and are written frequently.

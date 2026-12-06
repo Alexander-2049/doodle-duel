@@ -55,6 +55,15 @@ export const AvatarConfigSchema = z.object({
 })
 export type AvatarConfig = z.infer<typeof AvatarConfigSchema>
 
+/** Photo face upload (POST /api/avatars/photos). */
+export const PHOTO_MAX_UPLOAD_BYTES = 1024 * 1024
+export const PHOTO_SIZE_PX = 256
+export const PhotoUploadResponseSchema = z.object({ photoId: z.string(), url: z.string() })
+export type PhotoUploadResponse = z.infer<typeof PhotoUploadResponseSchema>
+
+/** PATCH /api/rooms/{code}/me */
+export const UpdateMeRequestSchema = z.object({ avatar: AvatarConfigSchema })
+
 /** Moods the game can put on an avatar's face. */
 export const AVATAR_MOODS = {
   neutral: 'smile',

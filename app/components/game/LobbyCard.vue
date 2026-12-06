@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { PublicParticipant } from '#shared/schemas/room'
 
-const props = defineProps<{ participant: PublicParticipant }>()
+const props = defineProps<{ participant: PublicParticipant; moderate?: boolean }>()
+const emit = defineEmits<{ togglePhoto: [participantId: string, hide: boolean] }>()
 const tilt = computed(() => seededBetween(props.participant.id, -4, 4))
 </script>
 
@@ -14,10 +15,24 @@ const tilt = computed(() => seededBetween(props.participant.id, -4, 4))
     <AvatarImage
       :avatar="participant.avatar"
       :mood="participant.connected ? 'happy' : 'sleepy'"
-      size="clamp(3.5rem, 9cqi, 7.5rem)"
+      size="clamp(3.5rem, 11cqi, 8rem)"
     />
     <span class="lobby-card__name hand">{{ participant.nickname }}</span>
     <RoleSticker :role="participant.role" class="lobby-card__role" />
+    <button
+      v-if="moderate && participant.hasPhoto"
+      type="button"
+      class="lobby-card__mod"
+      :aria-label="
+        participant.photoHidden
+          ? `Show ${participant.nickname}'s photo`
+          : `Hide ${participant.nickname}'s photo`
+      "
+      :title="participant.photoHidden ? 'show photo' : 'hide photo'"
+      @click="emit('togglePhoto', participant.id, !participant.photoHidden)"
+    >
+      {{ participant.photoHidden ? '🙈' : '📷' }}
+    </button>
     <span v-if="!participant.connected" class="lobby-card__zzz hand" aria-label="offline">z<sup>z</sup></span>
   </li>
 </template>
@@ -49,6 +64,25 @@ const tilt = computed(() => seededBetween(props.participant.id, -4, 4))
 
   &__role {
     font-size: 0.85em;
+  }
+
+  &__mod {
+    position: absolute;
+    top: 0.3rem;
+    left: 0.3rem;
+    width: 2rem;
+    height: 2rem;
+    cursor: pointer;
+    background: f.c('surface');
+    border: 2px solid f.c('line');
+    border-radius: 50%;
+    opacity: 0.35;
+    transition: opacity f.duration('fast');
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
   }
 
   &.is-offline {

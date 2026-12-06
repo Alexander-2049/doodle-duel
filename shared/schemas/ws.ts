@@ -7,6 +7,8 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('hello'), code: z.string().max(8), as: z.enum(['host', 'participant']) }),
   z.object({ t: z.literal('role'), role: ParticipantRoleSchema }),
   z.object({ t: z.literal('host'), action: z.enum(['start', 'end']) }),
+  /** Host moderation of a participant's photo face. */
+  z.object({ t: z.literal('moderate'), participantId: z.string().max(64), hidePhoto: z.boolean() }),
   z.object({ t: z.literal('ping'), at: z.number() }),
 ])
 export type ClientMessage = z.infer<typeof ClientMessageSchema>

@@ -6,8 +6,11 @@ import {
   createRoom,
   endGame,
   MAX_PARTICIPANTS,
+  setAvatar,
   setConnected,
+  setPhotoHidden,
   setRole,
+  toPublicParticipant,
   startGame,
   type RoomState,
 } from '../../server/domain/room'
@@ -122,5 +125,44 @@ describe('room domain', () => {
       joinedAt: 1,
     })
     expect(r).toEqual({ ok: false, error: 'room_finished' })
+  })
+
+  describe('photo faces', () => {
+    const photoA = 'a'.repeat(24)
+    const photoB = 'b'.repeat(24)
+
+    it('a hidden photo never reaches the public view, but the host still knows there is one', () => {
+      let s = join(base(), 'Anna')
+      s = setAvatar(s, 'Anna', { seed: 'Anna', photoId: photoA })
+      expect(toPublicParticipant(s.participants[0]!)).toMatchObject({
+        avatar: { photoId: photoA },
+        hasPhoto: true,
+        photoHidden: false,
+      })
+
+      s = setPhotoHidden(s, 'Anna', true)
+      expect(toPublicParticipant(s.participants[0]!)).toMatchObject({
+        avatar: { photoId: null },
+        hasPhoto: true,
+        photoHidden: true,
+      })
+    })
+
+    it('uploading a new photo lifts the hide flag, other avatar edits keep it', () => {
+      let s = setPhotoHidden(
+        setAvatar(join(base(), 'Anna'), 'Anna', { seed: 'Anna', photoId: photoA }),
+        'Anna',
+        true,
+      )
+      s = setAvatar(s, 'Anna', { seed: 'Anna', photoId: photoA, head: 'afro' })
+      expect(s.participants[0]!.photoHidden).toBe(true)
+      s = setAvatar(s, 'Anna', { seed: 'Anna', photoId: photoB })
+      expect(s.participants[0]!.photoHidden).toBe(false)
+    })
+
+    it('changing the avatar of an unknown participant changes nothing', () => {
+      const s = join(base(), 'Anna')
+      expect(setAvatar(s, 'ghost', { seed: 'x' })).toBe(s)
+    })
   })
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AvatarConfig } from '#shared/schemas/avatar'
 import type { ParticipantRole } from '#shared/schemas/room'
 
 /** The participant's live view on a phone (lobby & phases). */
@@ -20,6 +21,26 @@ function changeRole(role: ParticipantRole) {
   if (me.value?.role !== role) send({ t: 'role', role })
 }
 
+// Avatar changes go through REST (PATCH /me); the WebSocket broadcast updates every screen.
+const { save } = useProfile()
+const editing = ref(false)
+const draft = ref<AvatarConfig | null>(null)
+function openEditor() {
+  if (!me.value) return
+  draft.value = { ...me.value.avatar }
+  editing.value = true
+}
+async function saveAvatar() {
+  editing.value = false
+  if (!draft.value) return
+  try {
+    await $fetch(`/api/rooms/${props.code}/me`, { method: 'PATCH', body: { avatar: draft.value } })
+    save({ avatar: draft.value })
+  } catch {
+    // The socket keeps showing the old avatar; nothing else to do.
+  }
+}
+
 const mood = computed(() => {
   if (!phase.value || phase.value.status === 'lobby') return 'happy' as const
   if (phase.value.status === 'drawing') return 'focused' as const
@@ -35,7 +56,12 @@ const mood = computed(() => {
     </header>
 
     <div v-if="me" class="phone-room__me">
-      <AvatarImage :avatar="me.avatar" :mood="mood" size="8rem" :label="`${me.nickname}'s avatar`" />
+      <button type="button" class="phone-room__avatar" aria-label="Edit your avatar" @click="openEditor">
+        <AvatarImage :avatar="me.avatar" :mood="mood" size="8rem" />
+      </button>
+      <p v-if="me.photoHidden" class="phone-room__hidden-note">
+        The host hid your photo, everyone sees the drawn face.
+      </p>
       <p class="phone-room__name hand">{{ me.nickname }}</p>
       <RoleSticker :role="me.role" />
     </div>
@@ -80,6 +106,10 @@ const mood = computed(() => {
     </fieldset>
 
     <p v-if="lastError" class="phone-room__error" role="alert">{{ lastError.message }}</p>
+
+    <UiSheet v-model:open="editing" title="Your avatar">
+      <AvatarEditor v-if="draft" v-model="draft" @done="saveAvatar" />
+    </UiSheet>
   </div>
 </template>
 
@@ -106,6 +136,25 @@ const mood = computed(() => {
     display: grid;
     gap: f.space(1);
     justify-items: center;
+  }
+
+  &__avatar {
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+
+    &:focus-visible {
+      outline: 3px dashed f.c('focus');
+      outline-offset: 4px;
+    }
+  }
+
+  &__hidden-note {
+    margin: 0;
+    font-size: f.font-size('sm');
+    color: f.c('text-muted');
   }
 
   &__name {

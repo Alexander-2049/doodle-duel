@@ -34,6 +34,10 @@ watch(
   },
 )
 
+function togglePhoto(participantId: string, hide: boolean) {
+  send({ t: 'moderate', participantId, hidePhoto: hide })
+}
+
 function start() {
   send({ t: 'host', action: 'start' })
 }
@@ -65,7 +69,13 @@ function end() {
             </p>
           </div>
           <TransitionGroup v-else tag="ul" name="pop" class="hs-stage__grid" data-testid="lobby">
-            <LobbyCard v-for="p in byJoin" :key="p.id" :participant="p" />
+            <LobbyCard
+              v-for="p in byJoin"
+              :key="p.id"
+              :participant="p"
+              moderate
+              @toggle-photo="togglePhoto"
+            />
           </TransitionGroup>
         </div>
 

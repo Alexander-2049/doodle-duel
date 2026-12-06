@@ -54,6 +54,9 @@ export const PublicParticipantSchema = z.object({
   nickname: z.string(),
   role: ParticipantRoleSchema,
   avatar: AvatarConfigSchema,
+  /** The participant uploaded a photo face (it may be hidden by the host). */
+  hasPhoto: z.boolean(),
+  photoHidden: z.boolean(),
   connected: z.boolean(),
   score: z.number().int(),
   joinedAt: z.number(),
