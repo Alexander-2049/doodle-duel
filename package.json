@@ -1,0 +1,56 @@
+{
+  "name": "doodle-duel",
+  "version": "0.1.0",
+  "description": "Live multiplayer drawing game for projector + phones",
+  "author": "Aleksandrs Ahiļčenoks",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "nuxt dev --host",
+    "db": "node scripts/dev-db.mjs",
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint . && stylelint \"app/**/*.{scss,vue}\"",
+    "lint:fix": "eslint . --fix && stylelint \"app/**/*.{scss,vue}\" --fix",
+    "format": "prettier --write .",
+    "typecheck": "nuxt typecheck",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm run test"
+  },
+  "dependencies": {
+    "mongodb": "^7.10.0",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "^1.17.0",
+    "@nuxt/test-utils": "^4.4.0",
+    "@playwright/test": "^1.65.2",
+    "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.16.0",
+    "fast-check": "^4.11.0",
+    "happy-dom": "^21.0.4",
+    "mongodb-memory-server": "^11.4.0",
+    "postcss-html": "^2.0.1",
+    "postcss-preset-env": "^11.6.3",
+    "prettier": "^3.10.2",
+    "sass-embedded": "^1.108.2",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended-vue": "^2.0.0",
+    "stylelint-config-standard-scss": "^18.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.0"
+  }
+}

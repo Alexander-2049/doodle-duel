@@ -9,27 +9,29 @@ draws on the given theme, and votes in head‑to‑head duels. The server runs t
 
 Final project for the **Web Programming** course (TSI, 7th semester).
 
-| | |
-|---|---|
-| Framework | Nuxt 4 (Vue 3, SSR) + Nitro (REST API + WebSocket) |
-| Database | MongoDB (NoSQL) |
-| Styles | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors) |
-| Tests | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright |
-| Avatars, UI details | DiceBear (Open Peeps / Notionists), rough.js, GSAP, canvas-confetti |
-| Hosting (planned) | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services) |
+|                     |                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| Framework           | Nuxt 4 (Vue 3, SSR) + Nitro (REST API + WebSocket)                                                  |
+| Database            | MongoDB (NoSQL)                                                                                     |
+| Styles              | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors)                             |
+| Tests               | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright                                 |
+| Avatars, UI details | DiceBear (Open Peeps / Notionists), rough.js, GSAP, canvas-confetti                                 |
+| Hosting (planned)   | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services) |
 
 ---
 
 ## Course requirements: task checklist
 
 ### Deliverables
+
 - [ ] **Report** in PDF using the TSI classic template, describing how the implementation was carried out.
 - [ ] **Final presentation** (PPT/PDF): the project, the final result, and what was done. Presented during the lecture.
 - [ ] **Project files** as a `.zip` or a link to the GitHub repository.
 
 ### Project guidelines
+
 - [ ] 1. Build a **dynamic web application** using the technologies, practices and tools learned during the course.
-- [ ] 2. Use a **framework** of choice (e.g. Django, Spring, Symfony, Angular, …). Chosen: Nuxt 4.
+- [x] 2. Use a **framework** of choice (e.g. Django, Spring, Symfony, Angular, …). Chosen: Nuxt 4.
 - [ ] 3. Implement at least **5 dynamic elements**.
 - [ ] 4. Use **advanced stylesheet techniques**, e.g. SASS.
 - [ ] 5. Use the learned tools: **style preprocessors and postprocessors**.
@@ -43,7 +45,20 @@ The checklist is updated as features land. Every step is documented in [`changes
 
 ---
 
+## Run locally
+
+Requirements: Node.js 22+. **No Docker needed**: MongoDB runs as a real `mongod` process started by mongodb-memory-server.
+
+```bash
+npm install
+npm run db      # terminal 1: local MongoDB (replica set rs0, data in .data/mongo)
+npm run dev     # terminal 2: http://localhost:3000
+```
+
+Checks: `npm run check` (lint + typecheck + unit + integration), `npm run build && npm run test:e2e` (Playwright).
+
 ## Project documentation
+
 - [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md): instructions for AI coding agents (workflow, rules, definition of done)
 - [`docs/spec.md`](docs/spec.md): product specification (roles, rules, user journeys, acceptance criteria)
 - [`docs/architecture.md`](docs/architecture.md): architecture diagrams, data model, WebSocket protocol
@@ -51,4 +66,5 @@ The checklist is updated as features land. Every step is documented in [`changes
 - [`changes/`](changes/README.md): step-by-step development log (what was added, changed and verified, with screenshots)
 
 ## Deployment & services
+
 _To be filled in at the deployment step._
