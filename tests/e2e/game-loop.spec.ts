@@ -15,6 +15,18 @@ test('J3–J5 game loop: duels on phones, results and leaderboard on the project
   for (const p of [host.page, anna.page, max.page, vera.page])
     p.on('pageerror', (e) => errors.push(e.message))
 
+  // Tech HUD (J6): live numbers; toggled by the button (mouse) and by H on any keyboard layout.
+  const hud = host.page.getByTestId('tech-hud')
+  await expect(hud).toBeVisible()
+  await expect(hud.getByText(/^\d+$/).first()).toBeVisible({ timeout: 5000 })
+  await host.page.getByRole('button', { name: /HUD/ }).click()
+  await expect(hud).toHaveCount(0)
+  // Russian layout: the physical H key produces "р"; the shortcut still works.
+  await host.page.evaluate(() =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'р', code: 'KeyH' })),
+  )
+  await expect(hud).toBeVisible()
+
   await host.page.getByRole('button', { name: 'Start!' }).click()
   await scribble(anna.page, [0.1, 0.2], [0.9, 0.4])
   await scribble(max.page, [0.2, 0.8], [0.8, 0.2])

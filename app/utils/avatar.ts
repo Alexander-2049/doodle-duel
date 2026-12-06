@@ -1,5 +1,6 @@
 import { createAvatar } from '@dicebear/core'
 import * as openPeeps from '@dicebear/open-peeps'
+import { hashString } from './seed'
 import {
   AVATAR_ACCESSORIES,
   AVATAR_FACIAL_HAIR,
@@ -25,6 +26,35 @@ export function randomAvatar(rng: () => number = Math.random): AvatarConfig {
     skinColor: pick(SKIN_COLORS, rng),
     clothingColor: pick(CLOTHING_COLORS, rng),
     backgroundColor: pick(BACKGROUND_COLORS, rng),
+  }
+}
+
+/** Deterministic RNG (mulberry32) seeded from a string. */
+function seededRng(seed: string): () => number {
+  let a = hashString(seed)
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/**
+ * Fills the options a config leaves out (e.g. bots or old clients send only a seed) with values derived from the
+ * seed, so a partial avatar still gets hair, skin and colours, and looks the same on every screen.
+ * `null` means "explicitly none" and is kept.
+ */
+export function completeAvatar(config: AvatarConfig): AvatarConfig {
+  const fill = randomAvatar(seededRng(config.seed))
+  return {
+    ...config,
+    head: config.head ?? fill.head,
+    accessories: config.accessories === undefined ? fill.accessories : config.accessories,
+    facialHair: config.facialHair === undefined ? fill.facialHair : config.facialHair,
+    skinColor: config.skinColor ?? fill.skinColor,
+    clothingColor: config.clothingColor ?? fill.clothingColor,
+    backgroundColor: config.backgroundColor ?? fill.backgroundColor,
   }
 }
 
@@ -55,7 +85,8 @@ function withPhotoFace(svg: string, photoId: string): string {
 }
 
 /** Renders an Open Peeps SVG (DiceBear, CC0 artwork by Pablo Stanley) with the face set by the mood. */
-export function renderAvatarSvg(config: AvatarConfig, mood: AvatarMood = 'neutral'): string {
+export function renderAvatarSvg(partial: AvatarConfig, mood: AvatarMood = 'neutral'): string {
+  const config = completeAvatar(partial)
   const key = `${JSON.stringify(config)}|${mood}`
   const hit = cache.get(key)
   if (hit) return hit

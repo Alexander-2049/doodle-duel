@@ -39,6 +39,8 @@ export default defineNuxtConfig({
     // Overridden by NUXT_MONGO_URI / NUXT_MONGO_DB_NAME environment variables.
     mongoUri: 'mongodb://127.0.0.1:27017/?replicaSet=rs0',
     mongoDbName: 'doodle-duel',
+    // Joins per minute from one IP (NUXT_JOIN_RATE_LIMIT). Raise it for a bot load test from one machine.
+    joinRateLimit: 20,
   },
 
   typescript: {

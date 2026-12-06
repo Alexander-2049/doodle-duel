@@ -43,9 +43,11 @@ export default defineWebSocketHandler({
       return
     }
     const msg = parsed.data
+    manager.countIn(peer)
 
     try {
       if (msg.t === 'ping') {
+        if (typeof msg.rtt === 'number') manager.reportRtt(peer, msg.rtt)
         manager.send(peer, { t: 'pong', at: msg.at, serverTime: Date.now() })
         return
       }

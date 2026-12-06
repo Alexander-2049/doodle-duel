@@ -145,13 +145,13 @@ const captions = computed(() =>
     display: grid;
 
     // Landscape: podium on the left; leaderboard and the event captions share the right column.
-    grid-template: 'podium board' auto 'podium ticker' minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template: 'podium board' minmax(0, 1fr) 'podium ticker' auto / minmax(0, 1.4fr) minmax(0, 1fr);
     gap: f.space(4) f.space(6);
     height: 100%;
 
     // Portrait projector: podium on top of the leaderboard.
     @container (aspect-ratio < 0.8) {
-      grid-template: 'podium' minmax(0, 1.2fr) 'board' auto 'ticker' minmax(0, 1fr) / minmax(0, 1fr);
+      grid-template: 'podium' minmax(0, 1.2fr) 'board' minmax(0, 1fr) 'ticker' auto / minmax(0, 1fr);
     }
   }
 

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import type { Peer } from 'crossws'
 import type { ParticipantRole, PublicParticipant, RoomSettings } from '#shared/schemas/room'
 import type { AvatarConfig } from '#shared/schemas/avatar'
-import type { ServerMessage, Snapshot } from '#shared/schemas/ws'
+import type { Hud, ServerMessage, Snapshot } from '#shared/schemas/ws'
 import { DRAWING_LIMITS, type DrawOp } from '#shared/schemas/drawing'
 import type { Duel } from '#shared/schemas/game'
 import type { DrawingsRepository } from '../repositories/drawings'
@@ -51,6 +51,15 @@ export type Who = { kind: 'host' } | { kind: 'participant'; id: string }
 interface Connection {
   peer: Peer
   who: Who
+  /** Round-trip time the client last reported (ms). */
+  rtt: number | null
+}
+
+/** Traffic of one room in the current HUD second. */
+interface RoomStats {
+  in: number
+  out: number
+  db: number
 }
 
 interface LiveRoom {
@@ -69,6 +78,8 @@ interface LiveRoom {
   /** When the drawing phase of the current round ended (for the "just in time!" event). */
   drawingEndedAt: number | null
   progressTimer: ReturnType<typeof setTimeout> | null
+  stats: RoomStats
+  hudTimer: ReturnType<typeof setInterval> | null
   progressDirty: boolean
 }
 
@@ -175,6 +186,8 @@ export class RoomManager {
       phaseTimer: null,
       drawingEndedAt: null,
       progressTimer: null,
+      stats: { in: 0, out: 0, db: 0 },
+      hudTimer: null,
       progressDirty: false,
     }
     live.board = this.boardFor(live)
@@ -189,6 +202,7 @@ export class RoomManager {
       repo: this.deps.drawings,
       relay: (message) => this.broadcast(room, message, (who) => who.kind === 'host'),
       onError: (err) => console.error('[drawings] save failed', err),
+      onSaved: (count) => (room.stats.db += count),
       now: this.now,
     })
   }
@@ -212,6 +226,7 @@ export class RoomManager {
         const previous = room.state
         room.state = state
         await (await this.deps.repo()).save(state)
+        room.stats.db++
         this.afterChange(room, previous)
       }
       return result
@@ -380,7 +395,10 @@ export class RoomManager {
           const board = room.board
           await board
             .flush()
-            .then(async () => (await this.deps.drawings()).setWins(board.game, state.round, wins))
+            .then(async () => {
+              await (await this.deps.drawings()).setWins(board.game, state.round, wins)
+              room.stats.db += wins.size
+            })
             .catch((err: unknown) => console.error('[drawings] wins failed', err))
         }
         return { state: enterResults(state, now, this.score(room, state, duels)), result: undefined }
@@ -554,6 +572,7 @@ export class RoomManager {
     const batch = room.pendingVotes
     room.pendingVotes = []
     await (await this.deps.votes()).insertMany(room.board.game, batch)
+    room.stats.db += batch.length
   }
 
   /**
@@ -608,7 +627,8 @@ export class RoomManager {
       who = { kind: 'participant', id: p.id }
     }
     this.detach(peer) // a socket can only be in one room
-    room.connections.set(peer.id, { peer, who })
+    room.connections.set(peer.id, { peer, who, rtt: null })
+    if (who.kind === 'host') this.startHud(room)
     this.peerIndex.set(peer.id, code)
     this.send(peer, { t: 'snapshot', snapshot: this.snapshot(room, who) })
     if (who.kind === 'participant') {
@@ -728,10 +748,68 @@ export class RoomManager {
 
   private broadcast(room: LiveRoom, message: ServerMessage, to: (who: Who) => boolean = () => true): void {
     const data = JSON.stringify(message)
-    for (const { peer, who } of room.connections.values()) if (to(who)) peer.send(data)
+    for (const { peer, who } of room.connections.values()) {
+      if (!to(who)) continue
+      peer.send(data)
+      room.stats.out++
+    }
   }
 
   send(peer: Peer, message: ServerMessage): void {
     peer.send(JSON.stringify(message))
+    const code = this.peerIndex.get(peer.id)
+    if (code) {
+      const room = this.rooms.get(code)
+      if (room) room.stats.out++
+    }
+  }
+
+  // ---- Tech HUD (spec J6) -----------------------------------------------------
+
+  /** Counts an incoming WebSocket message of an attached socket. */
+  countIn(peer: Peer): void {
+    const code = this.peerIndex.get(peer.id)
+    const room = code ? this.rooms.get(code) : undefined
+    if (room) room.stats.in++
+  }
+
+  reportRtt(peer: Peer, rtt: number): void {
+    const code = this.peerIndex.get(peer.id)
+    const conn = code ? this.rooms.get(code)?.connections.get(peer.id) : undefined
+    if (conn) conn.rtt = Math.round(rtt)
+  }
+
+  /** While a host screen is connected, sends it the room's numbers once per second. */
+  private startHud(room: LiveRoom): void {
+    if (room.hudTimer) return
+    room.stats = { in: 0, out: 0, db: 0 }
+    room.hudTimer = setInterval(() => {
+      const hosts = [...room.connections.values()].some((c) => c.who.kind === 'host')
+      if (!hosts || room.state.status === 'finished') {
+        clearInterval(room.hudTimer!)
+        room.hudTimer = null
+        return
+      }
+      const hud = this.hud(room)
+      room.stats = { in: 0, out: 0, db: 0 }
+      this.broadcast(room, { t: 'hud', hud }, (w) => w.kind === 'host')
+    }, 1000)
+    room.hudTimer.unref?.()
+  }
+
+  hud(room: LiveRoom): Hud {
+    const rtts = [...room.connections.values()].map((c) => c.rtt).filter((r): r is number => r !== null)
+    return {
+      online: room.state.participants.filter((p) => p.connected).length,
+      connections: room.connections.size,
+      wsInPerSec: room.stats.in,
+      wsOutPerSec: room.stats.out,
+      dbWritesPerSec: room.stats.db,
+      avgRttMs: rtts.length ? Math.round(rtts.reduce((a, b) => a + b, 0) / rtts.length) : null,
+      phase: room.state.status,
+      rooms: this.rooms.size,
+      memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+      uptimeSec: Math.round(process.uptime()),
+    }
   }
 }

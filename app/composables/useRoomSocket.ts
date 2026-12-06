@@ -1,7 +1,13 @@
 import type { PublicParticipant } from '#shared/schemas/room'
 import type { DrawingView } from '#shared/schemas/drawing'
 import type { Duel, DuelReveal, RoundResults } from '#shared/schemas/game'
-import { ServerMessageSchema, type ClientMessage, type Phase, type Snapshot } from '#shared/schemas/ws'
+import {
+  ServerMessageSchema,
+  type ClientMessage,
+  type Hud,
+  type Phase,
+  type Snapshot,
+} from '#shared/schemas/ws'
 
 export type SocketStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed'
 
@@ -22,6 +28,8 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
   const reveal = shallowRef<DuelReveal | null>(null)
   /** Voting: votes in so far (host screens). */
   const votes = shallowRef<{ votes: number; voters: number } | null>(null)
+  /** Tech HUD numbers (host screens, once per second). */
+  const hud = shallowRef<Hud | null>(null)
   /** Results of the last round. */
   const results = shallowRef<RoundResults | null>(null)
   /** Increments with every snapshot, so views can re-sync after a reconnect. */
@@ -51,7 +59,7 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
       send({ t: 'hello', code, as })
       send({ t: 'ping', at: Date.now() })
       clearInterval(pingTimer)
-      pingTimer = setInterval(() => send({ t: 'ping', at: Date.now() }), 5000)
+      pingTimer = setInterval(() => send({ t: 'ping', at: Date.now(), rtt: clock.rtt.value }), 5000)
     }
 
     ws.onmessage = (event) => {
@@ -97,6 +105,9 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
           break
         case 'results':
           results.value = msg.results
+          break
+        case 'hud':
+          hud.value = msg.hud
           break
         case 'pong':
           clock.sample(msg.at, msg.serverTime)
@@ -165,6 +176,7 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
     reveal,
     votes,
     results,
+    hud,
     snapshotVersion,
     lastError,
     send,

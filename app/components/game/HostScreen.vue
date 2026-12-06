@@ -3,7 +3,12 @@
 const props = defineProps<{ code: string }>()
 
 const socket = useRoomSocket(props.code, 'host')
-const { status, participants, phase, votes, results, lastError, send, rtt } = socket
+const { status, participants, phase, votes, results, hud, lastError, send, rtt } = socket
+
+// Tech HUD, toggled with H (remembered on this screen).
+const showHud = ref(true)
+onMounted(() => (showHud.value = localStorage.getItem('dd-hud') !== 'off'))
+watch(showHud, (v) => localStorage.setItem('dd-hud', v ? 'on' : 'off'))
 /** Results that arrived live are animated; results from a snapshot (reload) are shown at once. */
 const resultsLive = ref(false)
 socket.onMessage((msg) => {
@@ -69,13 +74,16 @@ function skip() {
   send({ t: 'host', action: 'skip' })
 }
 
-// Keyboard shortcuts for the presenter: P pauses/resumes, N skips to the next phase.
+// Keyboard shortcuts for the presenter: H toggles the HUD, P pauses/resumes, N skips to the next phase.
+// Matched by physical key (e.code), so they also work with a Latvian or Russian keyboard layout;
+// every shortcut has a button too, so a mouse (or a presentation clicker) is enough.
 function onKey(e: KeyboardEvent) {
-  if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement | null)?.closest('input, textarea'))
-    return
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+  if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return
+  if (e.code === 'KeyH') showHud.value = !showHud.value
   if (!running.value) return
-  if (e.key === 'p' || e.key === 'P') togglePause()
-  if (e.key === 'n' || e.key === 'N') skip()
+  if (e.code === 'KeyP') togglePause()
+  if (e.code === 'KeyN') skip()
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
@@ -202,6 +210,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <UiButton size="sm" variant="ghost" @click="end">end game</UiButton>
         </div>
         <p v-if="lastError" class="hs-side__error" role="alert">{{ lastError.message }}</p>
+        <button
+          type="button"
+          class="hs-side__hud-toggle"
+          :aria-pressed="showHud"
+          aria-keyshortcuts="H"
+          :title="showHud ? 'Hide the tech HUD (H)' : 'Show the tech HUD (H)'"
+          @click="showHud = !showHud"
+        >
+          📊 HUD
+        </button>
+        <Transition name="paused"><TechHud v-if="showHud" :hud="hud" class="hs-side__hud" /></Transition>
       </div>
     </template>
   </HostLayout>
@@ -382,6 +401,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       min-width: 2ch;
       font-variant-numeric: tabular-nums;
     }
+  }
+
+  &__hud-toggle {
+    padding: f.space(1) f.space(2);
+    font: inherit;
+    font-size: f.font-size('sm');
+    color: f.c('text-muted');
+    cursor: pointer;
+    background: transparent;
+    border: 1px dashed f.c('line');
+    border-radius: f.radius('sm');
+
+    &[aria-pressed='true'] {
+      color: f.c('text');
+      border-style: solid;
+    }
+
+    @include m.focus-ring;
+  }
+
+  &__hud {
+    flex: 1 1 22rem;
+    max-width: 40rem;
   }
 
   &__controls {

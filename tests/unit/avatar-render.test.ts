@@ -28,3 +28,14 @@ describe('renderAvatarSvg', () => {
     expect(renderAvatarSvg(avatar, 'sad')).toContain(photoId)
   })
 })
+
+describe('partial avatars', () => {
+  it('fills missing options from the seed, the same way every time, and keeps explicit "none"', async () => {
+    const { completeAvatar } = await import('../../app/utils/avatar')
+    const a = completeAvatar({ seed: 'bot-Ada 1' })
+    expect(a).toEqual(completeAvatar({ seed: 'bot-Ada 1' }))
+    expect(a.head && a.skinColor && a.clothingColor && a.backgroundColor).toBeTruthy()
+    expect(completeAvatar({ seed: 'x', accessories: null }).accessories).toBeNull()
+    expect(completeAvatar({ seed: 'x', head: a.head }).head).toBe(a.head)
+  })
+})

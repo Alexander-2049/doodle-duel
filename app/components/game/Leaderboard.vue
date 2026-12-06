@@ -36,9 +36,29 @@ const order = computed(() => {
   if (!settled.value) {
     rows.sort((a, b) => (a.prevRank ?? 999) - (b.prevRank ?? 999) || b.score - b.delta - (a.score - a.delta))
   }
-  return rows.slice(0, props.maxRows)
+  return rows.slice(0, visibleRows.value)
 })
-const hidden = computed(() => Math.max(0, props.rows.length - props.maxRows))
+
+/** As many rows as fit the space the screen gives the leaderboard (never more than maxRows). */
+const fit = ref(props.maxRows)
+const visibleRows = computed(() => Math.max(1, Math.min(props.maxRows, fit.value)))
+const hidden = computed(() => Math.max(0, props.rows.length - visibleRows.value))
+let fitObserver: ResizeObserver | undefined
+function measure() {
+  const el = root.value
+  const row = el?.querySelector<HTMLElement>('.lb__row')
+  if (!el || !row) return
+  const gap = 8
+  const more = props.rows.length > 1 ? 32 : 0 // room for the "+ N more" line
+  const rows = Math.floor((el.clientHeight - more + gap) / (row.offsetHeight + gap))
+  if (rows > 0 && rows !== fit.value) fit.value = rows
+}
+onMounted(() => {
+  fitObserver = new ResizeObserver(measure)
+  if (root.value) fitObserver.observe(root.value)
+  nextTick(measure)
+})
+onBeforeUnmount(() => fitObserver?.disconnect())
 
 const shownScore = reactive<Record<string, number>>({})
 const crowned = ref<Set<string>>(new Set())
@@ -212,6 +232,8 @@ const moodOf = (id: string) => {
 @use 'functions' as f;
 
 .lb {
+  height: 100%;
+  overflow: hidden;
   container-type: inline-size;
 
   &__list {

@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "nuxt dev --host",
     "db": "node scripts/dev-db.mjs",
+    "bots": "node scripts/bots.mjs",
     "build": "nuxt build",
     "start": "node .output/server/index.mjs",
     "preview": "nuxt preview",

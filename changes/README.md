@@ -21,4 +21,5 @@ them in chronological order.
 | 04  | Rooms & live lobby: REST `/api/rooms`, WebSocket `/_ws`, RoomManager, host screen with QR, joining from phones, Start         | [04-rooms-and-lobby.md](04-rooms-and-lobby.md)   | `d5c4fd7`                       |
 | 05  | Avatar editor + photo face: DiceBear Open Peeps options, cropper, sharp re-encoding without EXIF, host moderation             | [05-avatar-editor.md](05-avatar-editor.md)       | `e4913e3`                       |
 | 06  | Drawing: phone canvas (Pointer Events), validated stroke batches over WebSocket, live wall on the projector, MongoDB drawings | [06-drawing.md](06-drawing.md)                   | `6fc4973`                       |
-| 07  | Game loop: server phase timers, duels on phones, scoring, animated leaderboard, rare-event choreography, host controls        | [07-game-loop.md](07-game-loop.md)               | _next step_                     |
+| 07  | Game loop: server phase timers, duels on phones, scoring, animated leaderboard, rare-event choreography, host controls        | [07-game-loop.md](07-game-loop.md)               | `58e7f85`, `15ba5ad`            |
+| 08  | Tech HUD (live WS/DB/latency numbers on the projector, H or button) and a dependency-free bot script; 40-bot load test        | [08-hud-and-bots.md](08-hud-and-bots.md)         | _next step_                     |

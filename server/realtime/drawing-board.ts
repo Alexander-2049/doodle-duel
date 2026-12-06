@@ -10,6 +10,8 @@ export interface DrawingBoardOptions {
   relayEveryMs?: number
   saveEveryMs?: number
   onError?: (err: unknown) => void
+  /** Called with the number of documents written by each successful save (HUD). */
+  onSaved?: (count: number) => void
   now?: () => number
 }
 
@@ -83,6 +85,7 @@ export class DrawingBoard {
       const items = ids.map((id) => this.drawings.get(id)).filter((d): d is Drawing => !!d)
       try {
         await (await this.options.repo()).saveMany(this.game, items)
+        this.options.onSaved?.(items.length)
       } catch (err) {
         for (const id of ids) this.dirty.add(id) // retry on the next tick
         throw err

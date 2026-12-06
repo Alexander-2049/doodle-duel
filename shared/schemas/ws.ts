@@ -11,7 +11,8 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('host'), action: z.enum(['start', 'pause', 'resume', 'skip', 'end']) }),
   /** Host moderation of a participant's photo face. */
   z.object({ t: z.literal('moderate'), participantId: z.string().max(64), hidePhoto: z.boolean() }),
-  z.object({ t: z.literal('ping'), at: z.number() }),
+  /** `rtt`: the client's smoothed round-trip time, reported for the host HUD. */
+  z.object({ t: z.literal('ping'), at: z.number(), rtt: z.number().min(0).max(60_000).nullish() }),
   /** A drawing edit for the given round (stale rounds are ignored). */
   z.object({ t: z.literal('draw'), round: z.number().int().min(1), op: DrawOpSchema }),
   /** The voter's pick in their current duel. */
@@ -34,6 +35,23 @@ export const PhaseSchema = z.object({
   pausedRemainingMs: z.number().nullable().default(null),
 })
 export type Phase = z.infer<typeof PhaseSchema>
+
+/** Tech HUD (spec J6): live numbers for the projector, once per second. */
+export const HudSchema = z.object({
+  online: z.number().int(),
+  connections: z.number().int(),
+  wsInPerSec: z.number().int(),
+  wsOutPerSec: z.number().int(),
+  dbWritesPerSec: z.number().int(),
+  /** Average client round-trip time (ms) of this room's connections, null before the first report. */
+  avgRttMs: z.number().int().nullable(),
+  phase: RoomStatusSchema,
+  /** Process-wide: active rooms, resident memory, uptime. */
+  rooms: z.number().int(),
+  memoryMb: z.number().int(),
+  uptimeSec: z.number().int(),
+})
+export type Hud = z.infer<typeof HudSchema>
 
 export const SnapshotSchema = z.object({
   code: z.string(),
@@ -74,6 +92,7 @@ export const ServerMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('reveal'), reveal: DuelRevealSchema }),
   z.object({ t: z.literal('votes'), round: z.number().int(), progress: VoteProgressSchema }),
   z.object({ t: z.literal('results'), results: RoundResultsSchema }),
+  z.object({ t: z.literal('hud'), hud: HudSchema }),
   z.object({ t: z.literal('error'), code: z.string(), message: z.string() }),
 ])
 export type ServerMessage = z.infer<typeof ServerMessageSchema>

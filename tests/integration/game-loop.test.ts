@@ -248,4 +248,26 @@ describe('game loop (real MongoDB, manual timers)', () => {
     expect(snap.snapshot.duel?.pairKey).not.toBe(duel.pairKey) // the judged pair is not offered again
     expect((host.inbox[0] as { snapshot: { votes: { votes: number } } }).snapshot.votes.votes).toBe(1)
   })
+
+  it('sends the tech HUD to host screens once per second (spec J6)', async () => {
+    const { manager, code, host, people } = await game()
+    manager.draw(code, people.Anna!.id, 1, line('h'))
+    manager.countIn(host.peer)
+    manager.reportRtt(host.peer, 42)
+    await new Promise((r) => setTimeout(r, 1300))
+    await manager.flushDrawings(code)
+    const hud = (last(host.inbox, 'hud') as { hud: Record<string, unknown> } | undefined)?.hud
+    expect(hud).toMatchObject({
+      online: 5,
+      connections: 6,
+      phase: 'drawing',
+      avgRttMs: 42,
+      rooms: expect.any(Number),
+      memoryMb: expect.any(Number),
+    })
+    expect(hud!.wsInPerSec).toBeGreaterThanOrEqual(1)
+    expect(hud!.wsOutPerSec).toBeGreaterThan(0)
+    // Participants never get the HUD.
+    expect(people.Anna!.inbox.some((m) => m.t === 'hud')).toBe(false)
+  })
 })

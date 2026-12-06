@@ -4,7 +4,7 @@ import { toPublicParticipant } from '../../../domain/room'
 
 /** POST /api/rooms/{code}/join — join as player, voter or spectator. Returns 201 + participant cookie. */
 export default defineEventHandler(async (event): Promise<PublicParticipant> => {
-  rateLimit(event, 'rooms:join', 20, 60_000)
+  rateLimit(event, 'rooms:join', Number(useRuntimeConfig(event).joinRateLimit) || 20, 60_000)
   const code = parseParam(getRouterParam(event, 'code'), RoomCodeSchema, 'room code')
   const body = await readBody$(event, JoinRoomRequestSchema)
   if (!isNicknameAllowed(body.nickname)) {
