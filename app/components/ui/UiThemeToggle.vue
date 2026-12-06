@@ -1,14 +1,15 @@
 <script setup lang="ts">
 const { theme, toggle } = useTheme()
-const next = computed(() => (theme.value === 'paper' ? 'chalkboard' : 'paper'))
+const { t } = useI18n()
+const next = computed(() => t(theme.value === 'paper' ? 'common.themeChalkName' : 'common.themePaperName'))
 </script>
 
 <template>
   <button
     type="button"
     class="ui-theme-toggle"
-    :aria-label="`Switch to ${next} theme`"
-    :title="`Switch to ${next} theme`"
+    :aria-label="t('common.themeTo', { theme: next })"
+    :title="t('common.themeTo', { theme: next })"
     @click="toggle"
   >
     <Transition name="flip" mode="out-in">
@@ -16,7 +17,9 @@ const next = computed(() => (theme.value === 'paper' ? 'chalkboard' : 'paper'))
         {{ theme === 'paper' ? '📝' : '🖍️' }}
       </span>
     </Transition>
-    <span class="ui-theme-toggle__text hand">{{ theme === 'paper' ? 'paper' : 'chalk' }}</span>
+    <span class="ui-theme-toggle__text hand">{{
+      theme === 'paper' ? t('common.themePaper') : t('common.themeChalk')
+    }}</span>
   </button>
 </template>
 

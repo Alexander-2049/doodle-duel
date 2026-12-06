@@ -31,7 +31,7 @@ test('J3–J5 game loop: duels on phones, results and leaderboard on the project
   await scribble(anna.page, [0.1, 0.2], [0.9, 0.4])
   await scribble(max.page, [0.2, 0.8], [0.8, 0.2])
   await expect(
-    host.page.getByTestId('live-wall').getByRole('listitem', { name: 'Max: 1 strokes' }),
+    host.page.getByTestId('live-wall').getByRole('listitem', { name: 'Max: 1 stroke' }),
   ).toBeVisible()
 
   // Pause freezes the round, resume continues; "next" ends the drawing phase.

@@ -2,14 +2,15 @@
 import type { SocketStatus } from '~/composables/useRoomSocket'
 
 const props = defineProps<{ status: SocketStatus; rtt?: number | null }>()
+const { t } = useI18n()
 const label = computed(
   () =>
     ({
-      idle: 'offline',
-      connecting: 'connecting…',
-      open: props.rtt != null ? `live · ${props.rtt} ms` : 'live',
-      reconnecting: 'reconnecting…',
-      closed: 'disconnected',
+      idle: t('conn.idle'),
+      connecting: t('conn.connecting'),
+      open: props.rtt != null ? t('conn.liveMs', { ms: props.rtt }) : t('conn.live'),
+      reconnecting: t('conn.reconnecting'),
+      closed: t('conn.closed'),
     })[props.status],
 )
 </script>

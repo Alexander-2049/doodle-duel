@@ -4,6 +4,7 @@ import type { PublicParticipant } from '#shared/schemas/room'
 const props = defineProps<{ participant: PublicParticipant; moderate?: boolean }>()
 const emit = defineEmits<{ togglePhoto: [participantId: string, hide: boolean] }>()
 const tilt = computed(() => seededBetween(props.participant.id, -4, 4))
+const { t } = useI18n()
 </script>
 
 <template>
@@ -24,16 +25,16 @@ const tilt = computed(() => seededBetween(props.participant.id, -4, 4))
       type="button"
       class="lobby-card__mod"
       :aria-label="
-        participant.photoHidden
-          ? `Show ${participant.nickname}'s photo`
-          : `Hide ${participant.nickname}'s photo`
+        t(participant.photoHidden ? 'host.showPhoto' : 'host.hidePhoto', { name: participant.nickname })
       "
-      :title="participant.photoHidden ? 'show photo' : 'hide photo'"
+      :title="participant.photoHidden ? t('host.showPhotoShort') : t('host.hidePhotoShort')"
       @click="emit('togglePhoto', participant.id, !participant.photoHidden)"
     >
       {{ participant.photoHidden ? '🙈' : '📷' }}
     </button>
-    <span v-if="!participant.connected" class="lobby-card__zzz hand" aria-label="offline">z<sup>z</sup></span>
+    <span v-if="!participant.connected" class="lobby-card__zzz hand" :aria-label="t('host.offline')"
+      >z<sup>z</sup></span
+    >
   </li>
 </template>
 

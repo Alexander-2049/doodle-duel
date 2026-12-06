@@ -40,19 +40,26 @@ onMounted(async () => {
   burst(0.25, 1300)
   burst(0.75, 1600)
 })
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="final" data-testid="final">
-    <h1 class="final__title">That's a wrap! 🏁</h1>
-    <ol v-if="podium.length" class="final__podium" aria-label="Podium">
+    <h1 class="final__title">{{ t('final.title') }}</h1>
+    <ol v-if="podium.length" class="final__podium" :aria-label="t('final.podium')">
       <li
         v-for="p in podium"
         :key="p.row.participantId"
         class="final__step"
         :class="`is-${p.place}`"
         :style="{ '--slot': p.slot }"
-        :aria-label="`${p.place}. ${byId.get(p.row.participantId)?.nickname}: ${p.row.score} points`"
+        :aria-label="
+          t('board.row', {
+            place: p.place,
+            name: byId.get(p.row.participantId)?.nickname ?? '?',
+            n: p.row.score,
+          })
+        "
       >
         <span v-if="p.place === 1" class="final__crown" aria-hidden="true">👑</span>
         <AvatarImage
@@ -68,9 +75,9 @@ onMounted(async () => {
         </span>
       </li>
     </ol>
-    <p v-else class="final__empty hand">No points this time. Rematch?</p>
+    <p v-else class="final__empty hand">{{ t('final.empty') }}</p>
     <div class="final__actions">
-      <NuxtLink to="/" class="final__new hand">New game →</NuxtLink>
+      <NuxtLink to="/" class="final__new hand">{{ t('final.newGame') }}</NuxtLink>
     </div>
   </div>
 </template>

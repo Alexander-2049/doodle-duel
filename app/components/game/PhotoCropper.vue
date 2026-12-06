@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PhotoUploadResponse } from '#shared/schemas/avatar'
+const { t, errorText } = useI18n()
 
 /**
  * Pick a photo, pan & zoom it inside the face oval, then upload a 512×512 crop.
@@ -26,7 +27,7 @@ function onFile(event: Event) {
   if (!file) return
   error.value = null
   if (!file.type.startsWith('image/')) {
-    error.value = 'Please choose an image.'
+    error.value = t('cropper.notImage')
     return
   }
   if (objectUrl.value) URL.revokeObjectURL(objectUrl.value)
@@ -38,7 +39,7 @@ function onFile(event: Event) {
     offset.x = 0
     offset.y = 0
   }
-  img.onerror = () => (error.value = 'This image cannot be opened here. Try a JPEG or PNG.')
+  img.onerror = () => (error.value = t('cropper.cannotOpen'))
   img.src = objectUrl.value
 }
 
@@ -116,7 +117,10 @@ async function upload() {
     const res = await $fetch<PhotoUploadResponse>('/api/avatars/photos', { method: 'POST', body: form })
     emit('uploaded', res.photoId)
   } catch (err) {
-    error.value = (err as { data?: { message?: string } }).data?.message ?? 'Upload failed, try again.'
+    const data = (err as { data?: { message?: string; data?: { code?: string } } }).data
+    error.value = data?.message
+      ? errorText({ code: data.data?.code, message: data.message })
+      : t('cropper.failed')
   } finally {
     busy.value = false
   }
@@ -152,39 +156,43 @@ async function upload() {
         :style="imageStyle"
         draggable="false"
       />
-      <button v-else type="button" class="cropper__pick hand" @click="pick">📷 choose a photo</button>
+      <button v-else type="button" class="cropper__pick hand" @click="pick">{{ t('cropper.choose') }}</button>
       <span class="cropper__oval" aria-hidden="true" />
     </div>
 
     <template v-if="image">
       <label class="cropper__zoom">
-        <span>zoom</span>
-        <input v-model.number="zoom" type="range" min="1" max="4" step="0.01" aria-label="Zoom" />
+        <span>{{ t('cropper.zoom') }}</span>
+        <input
+          v-model.number="zoom"
+          type="range"
+          min="1"
+          max="4"
+          step="0.01"
+          :aria-label="t('cropper.zoomLabel')"
+        />
       </label>
-      <div class="cropper__nudge" aria-label="Move photo">
-        <button type="button" aria-label="Move left" @click="nudge(-0.05, 0)">←</button>
-        <button type="button" aria-label="Move up" @click="nudge(0, -0.05)">↑</button>
-        <button type="button" aria-label="Move down" @click="nudge(0, 0.05)">↓</button>
-        <button type="button" aria-label="Move right" @click="nudge(0.05, 0)">→</button>
-        <button type="button" class="hand" @click="pick">another photo</button>
+      <div class="cropper__nudge" :aria-label="t('cropper.move')">
+        <button type="button" :aria-label="t('cropper.left')" @click="nudge(-0.05, 0)">←</button>
+        <button type="button" :aria-label="t('cropper.up')" @click="nudge(0, -0.05)">↑</button>
+        <button type="button" :aria-label="t('cropper.down')" @click="nudge(0, 0.05)">↓</button>
+        <button type="button" :aria-label="t('cropper.right')" @click="nudge(0.05, 0)">→</button>
+        <button type="button" class="hand" @click="pick">{{ t('cropper.another') }}</button>
       </div>
     </template>
 
     <label class="cropper__consent">
       <input v-model="consent" type="checkbox" />
-      <span
-        >I agree that this photo is shown to everyone in the room. It is deleted automatically after 30
-        days.</span
-      >
+      <span>{{ t('cropper.consent') }}</span>
     </label>
 
     <p v-if="error" class="cropper__error" role="alert">{{ error }}</p>
 
     <div class="cropper__actions">
-      <UiButton variant="ghost" size="sm" @click="emit('cancel')">cancel</UiButton>
-      <UiButton :disabled="!image || !consent" :loading="busy" :seed="71" @click="upload"
-        >Use this face</UiButton
-      >
+      <UiButton variant="ghost" size="sm" @click="emit('cancel')">{{ t('cropper.cancel') }}</UiButton>
+      <UiButton :disabled="!image || !consent" :loading="busy" :seed="71" @click="upload">{{
+        t('cropper.use')
+      }}</UiButton>
     </div>
   </div>
 </template>

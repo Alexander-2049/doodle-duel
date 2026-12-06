@@ -13,17 +13,19 @@ const submitting = ref(false)
 const serverError = ref<string | null>(null)
 const touched = ref(false)
 
+const { t, errorText } = useI18n()
 const nicknameError = computed(() => {
   if (!touched.value && !nickname.value) return null
   const r = NicknameSchema.safeParse(nickname.value)
-  return r.success ? null : (r.error.issues[0]?.message ?? 'Invalid nickname')
+  if (r.success) return null
+  return r.error.issues[0]?.code === 'too_big' ? t('join.nicknameLong') : t('join.nicknameShort')
 })
 
-const roles: { value: ParticipantRole; title: string; text: string; icon: string }[] = [
-  { value: 'player', title: 'Play', text: 'draw & vote', icon: '✏️' },
-  { value: 'voter', title: 'Vote', text: 'only judge', icon: '🗳️' },
-  { value: 'spectator', title: 'Watch', text: 'just look', icon: '👀' },
-]
+const roles = computed((): { value: ParticipantRole; title: string; text: string; icon: string }[] => [
+  { value: 'player', title: t('join.playTitle'), text: t('join.playText'), icon: '✏️' },
+  { value: 'voter', title: t('join.voteTitle'), text: t('join.voteText'), icon: '🗳️' },
+  { value: 'spectator', title: t('join.watchTitle'), text: t('join.watchText'), icon: '👀' },
+])
 
 const editing = ref(false)
 const rerollSpin = ref(0)
@@ -45,7 +47,10 @@ async function submit() {
     save({ nickname: nickname.value, role: role.value, avatar: avatar.value })
     emit('joined', participant)
   } catch (err) {
-    serverError.value = (err as { data?: { message?: string } }).data?.message ?? 'Could not join. Try again.'
+    const data = (err as { data?: { message?: string; data?: { code?: string } } }).data
+    serverError.value = data?.message
+      ? errorText({ code: data.data?.code, message: data.message })
+      : t('join.failed')
   } finally {
     submitting.value = false
   }
@@ -58,41 +63,47 @@ async function submit() {
       <button
         type="button"
         class="join-form__avatar-btn"
-        aria-label="Customise your avatar"
+        :aria-label="t('join.customise')"
         @click="editing = true"
       >
         <AvatarImage :avatar="avatar" size="clamp(4.5rem, 15dvh, 7.5rem)" mood="happy" />
         <span class="join-form__edit-badge" aria-hidden="true">✏️</span>
       </button>
       <div class="join-form__avatar-actions">
-        <UiButton size="sm" variant="secondary" :seed="31" aria-label="Random avatar" @click="reroll">
+        <UiButton
+          size="sm"
+          variant="secondary"
+          :seed="31"
+          :aria-label="t('join.randomAvatar')"
+          @click="reroll"
+        >
           <span
             class="join-form__dice"
             :style="{ transform: `rotate(${rerollSpin * 360}deg)` }"
             aria-hidden="true"
             >🎲</span
           >
-          shuffle
+          {{ t('join.shuffle') }}
         </UiButton>
-        <UiButton size="sm" variant="ghost" @click="editing = true">customise</UiButton>
+        <UiButton size="sm" variant="ghost" @click="editing = true">{{ t('join.customiseShort') }}</UiButton>
       </div>
-      <UiSheet v-model:open="editing" title="Your avatar">
+      <UiSheet v-model:open="editing" :title="t('join.yourAvatar')">
         <AvatarEditor v-model="avatar" @done="editing = false" />
       </UiSheet>
     </div>
 
     <UiInput
       v-model="nickname"
-      label="Your nickname"
+      :label="t('join.nickname')"
       :maxlength="16"
       autocomplete="nickname"
       :error="nicknameError"
-      hint="Everyone will see it on the big screen"
+      :hint="t('join.nicknameHint')"
       @focusout="touched = true"
     />
 
     <fieldset class="join-form__roles">
-      <legend class="hand">I want to…</legend>
+      <legend class="hand">{{ t('join.iWant') }}</legend>
       <label
         v-for="r in roles"
         :key="r.value"
@@ -110,7 +121,7 @@ async function submit() {
       <p v-if="serverError" :key="serverError" class="join-form__error" role="alert">{{ serverError }}</p>
     </Transition>
 
-    <UiButton type="submit" size="lg" block :loading="submitting" :seed="32">Jump in!</UiButton>
+    <UiButton type="submit" size="lg" block :loading="submitting" :seed="32">{{ t('join.submit') }}</UiButton>
   </form>
 </template>
 
@@ -228,7 +239,8 @@ async function submit() {
 
   // Very short screens (small phone with both browser bars): the hint is the first thing to go.
   @media (height < 36rem) {
-    :deep(.ui-input__hint) {
+    :deep(.ui-input__hint),
+    .join-form__role-text {
       display: none;
     }
   }

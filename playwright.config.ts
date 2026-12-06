@@ -22,8 +22,20 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'host-4x3', use: { ...devices['Desktop Chrome'], viewport: HOST_VIEWPORTS['4x3'] } },
-    { name: 'phone', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'host-4x3',
+      testIgnore: /fit\.spec/,
+      use: { ...devices['Desktop Chrome'], viewport: HOST_VIEWPORTS['4x3'] },
+    },
+    { name: 'phone', testIgnore: /fit\.spec/, use: { ...devices['Pixel 7'] } },
+    // The fit audit opens ~30 browser contexts against one server: it runs on its own, after the rest,
+    // so it does not slow the timed multi-device journeys into timeouts.
+    {
+      name: 'fit',
+      testMatch: /fit\.spec/,
+      dependencies: ['host-4x3', 'phone'],
+      use: { ...devices['Pixel 7'] },
+    },
   ],
   webServer: {
     command: 'node scripts/e2e-server.mjs',

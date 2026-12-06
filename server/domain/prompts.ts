@@ -1,37 +1,7 @@
-/** Built-in theme pack used when the host has not chosen another one. */
-export const DEFAULT_PROMPTS = [
-  'Cat astronaut',
-  'A very tired robot',
-  'Pizza with feelings',
-  'Dragon at the dentist',
-  'Haunted toaster',
-  'Penguin on holiday',
-  'Superhero grandma',
-  'Snail in a race car',
-  'The last day of exams',
-  'A cloud that is angry',
-  'Dinosaur learning to code',
-  'Octopus DJ',
-  'Vampire at the beach',
-  'Banana in a tuxedo',
-  'Alien tourist in Riga',
-  'Coffee that needs coffee',
-  'Shy volcano',
-  'A ghost doing yoga',
-  'Lazy unicorn',
-  'Moon eating a cookie',
-  'Knight vs. a bug',
-  'Sloth delivering mail',
-  'Rubber duck captain',
-  'Hamster bodybuilder',
-  'A wizard with Wi-Fi',
-  'Cactus wanting a hug',
-  'Bear doing homework',
-  'Fish riding a bicycle',
-  'Teacher on a skateboard',
-  'Robot in love',
-] as const
+import { BUILT_IN_PROMPTS } from '#shared/i18n/prompts'
 
+/** Built-in theme pack used when the host has not chosen another one (English text = id; see shared/i18n). */
+export const DEFAULT_PROMPTS: readonly string[] = BUILT_IN_PROMPTS.map((p) => p.en)
 /** Picks an unused prompt; when all are used, starts over. `rng` returns [0, 1). */
 export function pickPrompt(
   rng: () => number,

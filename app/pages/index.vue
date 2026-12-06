@@ -3,7 +3,8 @@ import type { HealthResponse } from '#shared/schemas/health'
 import { ROOM_CODE_REGEX, type CreateRoomResponse } from '#shared/schemas/room'
 
 definePageMeta({ layout: 'app' })
-useHead({ title: 'Doodle Duel · live drawing game' })
+const { t } = useI18n()
+useHead({ title: () => t('home.pageTitle') })
 
 const { data: health } = await useFetch<HealthResponse>('/api/health', { ignoreResponseError: true })
 
@@ -16,7 +17,7 @@ async function createGame() {
     const { code } = await $fetch<CreateRoomResponse>('/api/rooms', { method: 'POST', body: {} })
     await navigateTo(`/r/${code}/host`)
   } catch {
-    createError.value = 'Could not create a game. Is the server up?'
+    createError.value = t('home.createFailed')
     creating.value = false
   }
 }
@@ -24,9 +25,7 @@ async function createGame() {
 const code = ref('')
 const normalized = computed(() => code.value.replace(/[\s-]/g, '').toUpperCase())
 const codeError = computed(() =>
-  normalized.value.length === 5 && !ROOM_CODE_REGEX.test(normalized.value)
-    ? 'That does not look like a room code'
-    : null,
+  normalized.value.length === 5 && !ROOM_CODE_REGEX.test(normalized.value) ? t('home.codeInvalid') : null,
 )
 async function join() {
   if (ROOM_CODE_REGEX.test(normalized.value)) await navigateTo(`/r/${normalized.value}`)
@@ -37,32 +36,33 @@ async function join() {
   <section class="home">
     <div class="home__hero">
       <h1 class="home__title">
-        Draw it. <span class="home__mark">Duel it.</span><br />
-        Watch the room vote.
+        {{ t('home.title1') }} <span class="home__mark">{{ t('home.titleMark') }}</span><br />
+        {{ t('home.title2') }}
       </h1>
       <p class="home__lead">
-        A live drawing game for one big screen and everybody's phones. Create a game, put it on the projector,
-        and let the room play on its own.
+        {{ t('home.lead') }}
       </p>
     </div>
 
     <div class="home__cards">
       <UiCard taped :tilt="-1.2" class="home__card">
-        <h2>Host a game</h2>
+        <h2>{{ t('home.hostTitle') }}</h2>
         <p class="home__card-text">
-          Open it on the projector or TV. You get a room code and a QR for everyone.
+          {{ t('home.hostText') }}
         </p>
-        <UiButton size="lg" :seed="11" :loading="creating" @click="createGame">Create a game</UiButton>
+        <UiButton size="lg" :seed="11" :loading="creating" @click="createGame">{{
+          t('home.create')
+        }}</UiButton>
         <p v-if="createError" class="home__error" role="alert">{{ createError }}</p>
       </UiCard>
 
       <UiCard taped :tilt="1.4" class="home__card home__card--join">
-        <h2>Join a game</h2>
+        <h2>{{ t('home.joinTitle') }}</h2>
         <form class="home__join" @submit.prevent="join">
           <UiInput
             v-model="code"
-            label="Room code"
-            placeholder="e.g. K7Q2M"
+            :label="t('home.roomCode')"
+            :placeholder="t('home.roomCodeExample')"
             :maxlength="7"
             :error="codeError"
             autocomplete="off"
@@ -74,7 +74,7 @@ async function join() {
             :seed="12"
             :disabled="normalized.length !== 5"
           >
-            Join
+            {{ t('home.join') }}
           </UiButton>
         </form>
       </UiCard>
@@ -84,8 +84,8 @@ async function join() {
       <span class="home__dot" :class="health?.status === 'ok' ? 'is-ok' : 'is-bad'" aria-hidden="true" />
       {{
         health?.status === 'ok'
-          ? `Server ok · MongoDB ${health.database.latencyMs} ms`
-          : 'Server is waking up…'
+          ? t('home.serverOk', { ms: health.database.latencyMs ?? '–' })
+          : t('home.serverWaking')
       }}
     </p>
   </section>

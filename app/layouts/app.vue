@@ -4,13 +4,17 @@
  * hides), so the page itself never scrolls. Pages fill `main` with flex and size their content to the space left;
  * `main` scrolls only as a last resort (very small screens, open keyboard).
  */
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="app-shell">
     <header class="app-shell__header">
-      <NuxtLink to="/" class="app-shell__home" aria-label="Doodle Duel home"><AppLogo size="sm" /></NuxtLink>
-      <UiThemeToggle />
+      <NuxtLink to="/" class="app-shell__home" :aria-label="t('common.home')"><AppLogo size="sm" /></NuxtLink>
+      <div class="app-shell__tools">
+        <UiLangSwitch />
+        <UiThemeToggle />
+      </div>
     </header>
     <main class="app-shell__main">
       <slot />
@@ -34,6 +38,12 @@
     align-items: center;
     justify-content: space-between;
     padding: f.space(2) f.fluid(16px, 48px) 0;
+  }
+
+  &__tools {
+    display: flex;
+    gap: f.space(1);
+    align-items: center;
   }
 
   &__home {

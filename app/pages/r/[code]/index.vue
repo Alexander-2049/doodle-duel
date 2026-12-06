@@ -4,7 +4,8 @@ import type { PublicParticipant, PublicRoom } from '#shared/schemas/room'
 definePageMeta({ layout: 'app' })
 const route = useRoute()
 const code = computed(() => String(route.params.code).toUpperCase())
-useHead({ title: () => `Room ${code.value} · Doodle Duel` })
+const { t } = useI18n()
+useHead({ title: () => t('room.pageTitle', { code: code.value }) })
 
 // The response also says whether this browser has already joined (cookie), so a reload keeps the seat.
 const { data: room, error } = await useFetch<PublicRoom & { me: PublicParticipant | null }>(
@@ -16,22 +17,26 @@ const me = ref<PublicParticipant | null>(room.value?.me ?? null)
 <template>
   <div class="room-page">
     <UiCard v-if="error" taped class="room-page__missing">
-      <h1>Room {{ code }} not found 🕵️</h1>
-      <p>Check the code on the big screen. Rooms disappear when the game is over.</p>
-      <NuxtLink to="/">← back home</NuxtLink>
+      <h1>{{ t('room.notFound', { code }) }}</h1>
+      <p>{{ t('room.notFoundText') }}</p>
+      <NuxtLink to="/">{{ t('room.backHome') }}</NuxtLink>
     </UiCard>
 
     <template v-else-if="room">
       <ClientOnly v-if="me">
         <PhoneRoom :code="code" :participant-id="me.id" />
-        <template #fallback><p class="room-page__loading hand">sharpening pencils…</p></template>
+        <template #fallback
+          ><p class="room-page__loading hand">{{ t('room.loading') }}</p></template
+        >
       </ClientOnly>
       <div v-else class="room-page__join">
-        <h1 class="room-page__title">Joining room <RoomCodeTiles :code="code" /></h1>
+        <h1 class="room-page__title">{{ t('room.joining') }} <RoomCodeTiles :code="code" /></h1>
         <!-- The form reads the saved profile from localStorage, so it renders on the client only. -->
         <ClientOnly>
           <JoinForm :code="code" @joined="me = $event" />
-          <template #fallback><p class="room-page__loading hand">sharpening pencils…</p></template>
+          <template #fallback
+            ><p class="room-page__loading hand">{{ t('room.loading') }}</p></template
+          >
         </ClientOnly>
       </div>
     </template>

@@ -37,26 +37,26 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
   expect(await ink(annaThumb)).toBe(0)
 
   await scribble(anna.page, [0.1, 0.2], [0.9, 0.3])
-  await expect(wall.getByRole('listitem', { name: 'Anna: 1 strokes' })).toBeVisible()
+  await expect(wall.getByRole('listitem', { name: 'Anna: 1 stroke' })).toBeVisible()
   await expect.poll(() => ink(annaThumb)).toBeGreaterThan(200)
   expect(await ink(maxThumb)).toBe(0) // only Anna's tile changed
 
   // Second stroke with another colour and brush, then undo it.
   await anna.page.getByRole('radio', { name: 'blue' }).click()
-  await anna.page.getByRole('radio', { name: 'brush huge' }).click()
+  await anna.page.getByRole('radio', { name: 'huge brush' }).click()
   // Regression (step 06): the focus ring is drawn only for keyboard focus, never permanently.
   const outline = (name: string) =>
     anna.page.getByRole('radio', { name }).evaluate((el) => getComputedStyle(el).outlineStyle)
-  expect(await outline('brush thin')).toBe('none')
-  await anna.page.getByRole('radio', { name: 'brush thin' }).focus()
+  expect(await outline('thin brush')).toBe('none')
+  await anna.page.getByRole('radio', { name: 'thin brush' }).focus()
   await anna.page.keyboard.press('Shift+Tab')
   await anna.page.keyboard.press('Tab')
-  expect(await outline('brush thin')).toBe('dashed')
+  expect(await outline('thin brush')).toBe('dashed')
   await scribble(anna.page, [0.2, 0.7], [0.8, 0.8])
   await expect(wall.getByRole('listitem', { name: 'Anna: 2 strokes' })).toBeVisible()
   const withTwo = await ink(annaThumb)
   await anna.page.getByRole('button', { name: 'Undo' }).click()
-  await expect(wall.getByRole('listitem', { name: 'Anna: 1 strokes' })).toBeVisible()
+  await expect(wall.getByRole('listitem', { name: 'Anna: 1 stroke' })).toBeVisible()
   await expect.poll(() => ink(annaThumb)).toBeLessThan(withTwo)
 
   // Max draws and clears (two taps).
@@ -70,7 +70,7 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
   await anna.page.reload()
   await expect(anna.page.getByTestId('draw-canvas')).toBeVisible()
   await expect.poll(() => ink(anna.page.getByTestId('draw-canvas'))).toBeGreaterThan(200)
-  await expect(anna.page.getByTestId('draw-canvas')).toHaveAttribute('aria-label', 'Your drawing, 1 strokes')
+  await expect(anna.page.getByTestId('draw-canvas')).toHaveAttribute('aria-label', 'Your drawing, 1 stroke')
 
   // A host screen opened later also gets the full wall in its snapshot.
   const second = await host.context.newPage()

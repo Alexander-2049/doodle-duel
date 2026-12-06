@@ -24,6 +24,7 @@ onMounted(() => {
 function onBackdrop(event: MouseEvent) {
   if (event.target === dialog.value) open.value = false
 }
+const { t } = useI18n()
 </script>
 
 <template>
@@ -31,7 +32,9 @@ function onBackdrop(event: MouseEvent) {
     <div class="ui-sheet__body">
       <header class="ui-sheet__header">
         <h2 class="ui-sheet__title">{{ title }}</h2>
-        <button type="button" class="ui-sheet__close" aria-label="Close" @click="open = false">✕</button>
+        <button type="button" class="ui-sheet__close" :aria-label="t('common.close')" @click="open = false">
+          ✕
+        </button>
       </header>
       <slot />
     </div>

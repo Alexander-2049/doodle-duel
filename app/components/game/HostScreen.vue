@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The projector screen: lobby with live participants, QR, start button; later the game itself. */
+const { t, prompt: localizedPrompt, errorText } = useI18n()
 const props = defineProps<{ code: string }>()
 
 const socket = useRoomSocket(props.code, 'host')
@@ -51,7 +52,7 @@ watch(
   (n, old) => {
     for (const milestone of [10, 25, 50]) {
       if (old !== undefined && old < milestone && n >= milestone) {
-        plane.value = `${milestone} people in the room!`
+        plane.value = t('host.milestone', { n: milestone })
         setTimeout(() => (plane.value = null), 3300)
       }
     }
@@ -96,10 +97,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div class="hs-header">
         <AppLogo size="md" />
         <p class="hs-header__join">
-          <span class="hand">join at</span> <strong>{{ prettyUrl.replace(`/r/${code}`, '') }}/r/</strong>
+          <span class="hand">{{ t('host.joinAt') }}</span>
+          <strong>{{ prettyUrl.replace(`/r/${code}`, '') }}/r/</strong>
           <RoomCodeTiles :code="code" class="hs-header__code" />
         </p>
-        <ConnectionBadge :status="status" :rtt="rtt" />
+        <div class="hs-header__tools">
+          <UiLangSwitch />
+          <ConnectionBadge :status="status" :rtt="rtt" />
+        </div>
       </div>
     </template>
 
@@ -108,9 +113,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <div v-if="inLobby" key="lobby" class="hs-stage">
           <div v-if="participants.length === 0" class="hs-stage__empty">
             <JoinQr :url="joinUrl" class="hs-stage__qr" />
-            <p class="hand hs-stage__hint">
-              Scan the QR or open <strong>{{ prettyUrl }}</strong>
-            </p>
+            <I18nT keypath="host.scanOr" tag="p" class="hand hs-stage__hint">
+              <template #url
+                ><strong>{{ prettyUrl }}</strong></template
+              >
+            </I18nT>
           </div>
           <TransitionGroup v-else tag="ul" name="pop" class="hs-stage__grid" data-testid="lobby">
             <LobbyCard
@@ -125,8 +132,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
         <div v-else-if="phase?.status === 'drawing'" :key="`draw-${phase.round}`" class="hs-draw">
           <div class="hs-draw__brief">
-            <p class="hand hs-draw__label">round {{ phase.round }} / {{ phase.totalRounds }} · draw</p>
-            <h1 class="hs-draw__prompt">{{ phase.prompt }}</h1>
+            <p class="hand hs-draw__label">
+              {{ t('host.roundDraw', { round: phase.round, total: phase.totalRounds }) }}
+            </p>
+            <h1 class="hs-draw__prompt">{{ localizedPrompt(phase.prompt) }}</h1>
             <UiPencilTimer
               v-if="phase.durationMs"
               :remaining-ms="remaining"
@@ -140,9 +149,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <div v-else-if="phase?.status === 'voting'" :key="`vote-${phase.round}`" class="hs-draw">
           <div class="hs-draw__brief">
             <p class="hand hs-draw__label">
-              round {{ phase.round }} / {{ phase.totalRounds }} · vote on your phones!
+              {{ t('host.roundVote', { round: phase.round, total: phase.totalRounds }) }}
             </p>
-            <h1 class="hs-draw__prompt">{{ phase.prompt }}</h1>
+            <h1 class="hs-draw__prompt">{{ localizedPrompt(phase.prompt) }}</h1>
             <UiPencilTimer
               v-if="phase.durationMs"
               :remaining-ms="remaining"
@@ -171,12 +180,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </div>
 
         <div v-else key="wait" class="hs-round">
-          <p class="hand hs-round__label">one moment…</p>
+          <p class="hand hs-round__label">{{ t('host.oneMoment') }}</p>
         </div>
       </Transition>
       <Transition name="paused">
         <div v-if="phase?.paused" class="hs-paused">
-          <UiStamp :tilt="-8" color="var(--marker-blue)">paused</UiStamp>
+          <UiStamp :tilt="-8" color="var(--marker-blue)">{{ t('host.paused') }}</UiStamp>
         </div>
       </Transition>
     </template>
@@ -184,39 +193,39 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <template #side>
       <div class="hs-side">
         <JoinQr v-if="participants.length > 0 && inLobby" :url="joinUrl" class="hs-side__qr" />
-        <ul class="hs-side__counts" aria-label="Online participants">
+        <ul class="hs-side__counts" :aria-label="t('host.online')">
           <li>
-            <strong>{{ counts.player }}</strong> ✏️ players
+            <strong>{{ counts.player }}</strong> ✏️ {{ t('host.players') }}
           </li>
           <li>
-            <strong>{{ counts.voter }}</strong> 🗳️ voters
+            <strong>{{ counts.voter }}</strong> 🗳️ {{ t('host.voters') }}
           </li>
           <li>
-            <strong>{{ counts.spectator }}</strong> 👀 watching
+            <strong>{{ counts.spectator }}</strong> 👀 {{ t('host.watching') }}
           </li>
         </ul>
         <div v-if="inLobby" class="hs-side__actions">
-          <UiButton size="lg" :seed="51" :disabled="!canStart" @click="start">Start!</UiButton>
+          <UiButton size="lg" :seed="51" :disabled="!canStart" @click="start">{{ t('host.start') }}</UiButton>
           <p class="hs-side__hint">
-            {{ canStart ? 'Ready when you are.' : 'Waiting for at least 2 players…' }}
+            {{ canStart ? t('host.ready') : t('host.waiting') }}
           </p>
         </div>
-        <div v-else-if="running" class="hs-side__controls" aria-label="Game controls">
+        <div v-else-if="running" class="hs-side__controls" :aria-label="t('host.controls')">
           <UiButton size="sm" variant="secondary" :seed="12" aria-keyshortcuts="P" @click="togglePause">
-            {{ phase?.paused ? '▶ resume' : '⏸ pause' }}
+            {{ phase?.paused ? t('host.resume') : t('host.pause') }}
           </UiButton>
-          <UiButton size="sm" variant="secondary" :seed="13" aria-keyshortcuts="N" @click="skip"
-            >⏭ next</UiButton
-          >
-          <UiButton size="sm" variant="ghost" @click="end">end game</UiButton>
+          <UiButton size="sm" variant="secondary" :seed="13" aria-keyshortcuts="N" @click="skip">{{
+            t('host.next')
+          }}</UiButton>
+          <UiButton size="sm" variant="ghost" @click="end">{{ t('host.end') }}</UiButton>
         </div>
-        <p v-if="lastError" class="hs-side__error" role="alert">{{ lastError.message }}</p>
+        <p v-if="lastError" class="hs-side__error" role="alert">{{ errorText(lastError) }}</p>
         <button
           type="button"
           class="hs-side__hud-toggle"
           :aria-pressed="showHud"
           aria-keyshortcuts="H"
-          :title="showHud ? 'Hide the tech HUD (H)' : 'Show the tech HUD (H)'"
+          :title="showHud ? t('host.hudHide') : t('host.hudShow')"
           @click="showHud = !showHud"
         >
           📊 HUD
@@ -238,6 +247,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   gap: f.space(4);
   align-items: center;
   justify-content: space-between;
+
+  &__tools {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    align-items: flex-end;
+  }
 
   &__join {
     display: flex;

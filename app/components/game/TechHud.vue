@@ -40,25 +40,26 @@ const uptime = computed(() => {
   return h ? `${h}h ${m}m` : `${m}m ${s % 60}s`
 })
 
+const { t } = useI18n()
 const rows = computed(() => {
   const h = props.hud
   return [
     {
       key: 'online',
-      label: 'online',
+      label: t('hud.online'),
       value: h ? `${h.online}` : '–',
-      hint: h ? `${h.connections} sockets` : '',
+      hint: h ? t('hud.sockets', { n: h.connections }) : '',
     },
-    { key: 'in', label: 'WS in/s', value: h ? `${h.wsInPerSec}` : '–', series: history.in },
-    { key: 'out', label: 'WS out/s', value: h ? `${h.wsOutPerSec}` : '–', series: history.out },
-    { key: 'db', label: 'Mongo writes/s', value: h ? `${h.dbWritesPerSec}` : '–', series: history.db },
-    { key: 'rtt', label: 'avg latency', value: h?.avgRttMs != null ? `${h.avgRttMs} ms` : '–' },
-    { key: 'phase', label: 'phase', value: h?.phase ?? '–' },
+    { key: 'in', label: t('hud.wsIn'), value: h ? `${h.wsInPerSec}` : '–', series: history.in },
+    { key: 'out', label: t('hud.wsOut'), value: h ? `${h.wsOutPerSec}` : '–', series: history.out },
+    { key: 'db', label: t('hud.db'), value: h ? `${h.dbWritesPerSec}` : '–', series: history.db },
+    { key: 'rtt', label: t('hud.rtt'), value: h?.avgRttMs != null ? `${h.avgRttMs} ms` : '–' },
+    { key: 'phase', label: t('hud.phase'), value: h ? t(`hud.phases.${h.phase}`) : '–' },
     {
       key: 'proc',
-      label: 'server',
+      label: t('hud.server'),
       value: h ? `${h.memoryMb} MB` : '–',
-      hint: h ? `${h.rooms} rooms · up ${uptime.value}` : '',
+      hint: h ? t('hud.serverHint', { rooms: h.rooms, uptime: uptime.value }) : '',
     },
   ]
 })
@@ -68,7 +69,7 @@ const rows = computed(() => {
   <aside class="hud" aria-label="Tech HUD" data-testid="tech-hud">
     <p class="hud__title">
       <span class="hud__dot" :class="{ 'is-live': hud }" aria-hidden="true" />
-      tech HUD <kbd>H</kbd>
+      {{ t('hud.title') }} <kbd>H</kbd>
     </p>
     <dl class="hud__grid">
       <div v-for="r in rows" :key="r.key" class="hud__row">

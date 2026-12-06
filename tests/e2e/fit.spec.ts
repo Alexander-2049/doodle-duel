@@ -42,18 +42,28 @@ test.describe('screens fit without scrolling', () => {
   test.skip(({ isMobile }) => !isMobile, 'runs once (phone project); the sizes are set inside')
   test.setTimeout(120_000)
 
-  test('home on phones and desktops', async ({ browser }) => {
-    for (const [name, viewport] of Object.entries({ ...PHONES, ...DESKTOPS })) {
-      const ctx = await browser.newContext({
-        ...devices['Pixel 7'],
-        viewport,
-        isMobile: viewport.width < 600,
-      })
-      const page = await ctx.newPage()
-      await page.goto('/')
-      await expect(page.getByRole('button', { name: 'Create a game' })).toBeVisible()
-      expect(await scrollers(page), name).toEqual([])
-      await ctx.close()
+  test('home and join on phones and desktops, in every language', async ({ browser }) => {
+    const host = await createRoomAsHost(browser)
+    // Latvian and Russian texts are longer than English: they must fit as well.
+    for (const locale of ['en-GB', 'lv-LV', 'ru-RU']) {
+      for (const [name, viewport] of Object.entries({ ...PHONES, ...DESKTOPS })) {
+        const ctx = await browser.newContext({
+          ...devices['Pixel 7'],
+          viewport,
+          locale,
+          isMobile: viewport.width < 600,
+        })
+        const page = await ctx.newPage()
+        await page.goto('/')
+        await expect(page.getByTestId(`lang-${locale.slice(0, 2)}`)).toHaveAttribute('aria-pressed', 'true')
+        expect(await scrollers(page), `${locale} ${name}: home`).toEqual([])
+        if (viewport.width < 600) {
+          await page.goto(`/r/${host.code}`)
+          await expect(page.locator('input').first()).toBeVisible()
+          expect(await scrollers(page), `${locale} ${name}: join`).toEqual([])
+        }
+        await ctx.close()
+      }
     }
   })
 

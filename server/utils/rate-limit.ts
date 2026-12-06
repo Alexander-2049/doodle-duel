@@ -19,6 +19,7 @@ export function rateLimit(event: H3Event, bucket: string, limit: number, windowM
       statusCode: 429,
       statusMessage: 'Too Many Requests',
       message: 'Slow down a little 🙂',
+      data: { code: 'too_many_requests' },
     })
   }
 }

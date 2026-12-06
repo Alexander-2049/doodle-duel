@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { pickLanAddress } from '../../server/utils/join-origin'
 
 const v4 = (address: string, internal = false) =>
-  ({ address, family: 'IPv4', internal, netmask: '255.255.255.0', mac: '', cidr: null }) as NetworkInterfaceInfo
+  ({
+    address,
+    family: 'IPv4',
+    internal,
+    netmask: '255.255.255.0',
+    mac: '',
+    cidr: null,
+  }) as NetworkInterfaceInfo
 
 describe('LAN address for the projector', () => {
   it('prefers the physical adapter on a private network over virtual ones', () => {

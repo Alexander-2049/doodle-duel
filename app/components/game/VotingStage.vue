@@ -37,19 +37,20 @@ const grid = useFitGrid(
 const count = computed(() => props.votes?.votes ?? 0)
 const bump = ref(0)
 watch(count, () => bump.value++)
+const { t } = useI18n()
 </script>
 
 <template>
   <div class="voting" data-testid="voting">
     <div class="voting__ballot" aria-live="polite">
       <span :key="bump" class="voting__count">{{ count }}</span>
-      <span class="voting__label hand">{{ count === 1 ? 'vote' : 'votes' }} so far</span>
+      <span class="voting__label hand">{{ t('voting.soFar', { n: count }) }}</span>
       <span v-if="votes" class="voting__voters">{{ votes.voters }} judges online</span>
     </div>
     <div ref="area" class="voting__area">
       <ul
         class="voting__wall"
-        aria-label="Drawings in the duels"
+        :aria-label="t('voting.drawings')"
         :style="{ '--cols': grid.cols, '--tile': `${Math.max(grid.tile - 12, 40)}px`, '--gap': `${GAP}px` }"
       >
         <li

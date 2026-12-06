@@ -1,14 +1,17 @@
 <script setup lang="ts">
 defineProps<{ compact?: boolean }>()
+const { t } = useI18n()
 </script>
 
 <template>
   <footer class="app-footer" :class="{ 'is-compact': compact }">
-    <span>
-      Made with <span class="app-footer__pencil" aria-hidden="true">✏️</span
-      ><span class="visually-hidden">a pencil</span> by
-      <strong class="app-footer__author">Aleksandrs Ahiļčenoks</strong>
-    </span>
+    <I18nT keypath="common.madeWith">
+      <template #pencil
+        ><span class="app-footer__pencil" aria-hidden="true">✏️</span
+        ><span class="visually-hidden">{{ t('common.pencil') }}</span></template
+      >
+      <template #author><strong class="app-footer__author">Aleksandrs Ahiļčenoks</strong></template>
+    </I18nT>
     <template v-if="!compact">
       <span class="app-footer__sep" aria-hidden="true">·</span>
       <span>TSI · Web Programming · 2026</span>

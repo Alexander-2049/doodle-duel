@@ -20,6 +20,7 @@ const label = computed(() => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 })
 const urgent = computed(() => props.remainingMs > 0 && props.remainingMs <= props.urgentBelowMs)
+const { t } = useI18n()
 </script>
 
 <template>
@@ -27,7 +28,7 @@ const urgent = computed(() => props.remainingMs > 0 && props.remainingMs <= prop
     class="ui-pencil-timer"
     :class="{ 'is-urgent': urgent, 'is-done': remainingMs <= 0 }"
     role="timer"
-    :aria-label="`Time left ${label}`"
+    :aria-label="t('common.timeLeft', { time: label })"
   >
     <div class="ui-pencil-timer__track">
       <div class="ui-pencil-timer__trail" :style="{ width: `${(1 - fraction) * 100}%` }" />

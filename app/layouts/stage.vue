@@ -1,8 +1,12 @@
 <!-- Bare full-screen layout for the host screen; the author credit stays as a tiny corner note. -->
+<script setup lang="ts">
+const { t } = useI18n()
+</script>
+
 <template>
   <div class="stage-layout">
     <slot />
-    <p class="stage-layout__credit">Doodle Duel · by Aleksandrs Ahiļčenoks</p>
+    <p class="stage-layout__credit">{{ t('common.by', { author: 'Aleksandrs Ahiļčenoks' }) }}</p>
   </div>
 </template>
 

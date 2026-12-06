@@ -18,6 +18,7 @@ onBeforeUnmount(() => clearInterval(id))
 
 const isActive = (p: PublicParticipant) => now.value - (props.drawings.get(p.id)?.activeAt ?? -1e9) < 900
 const strokeCount = (p: PublicParticipant) => props.drawings.get(p.id)?.strokes.length ?? 0
+const { t } = useI18n()
 </script>
 
 <template>
@@ -34,11 +35,13 @@ const strokeCount = (p: PublicParticipant) => props.drawings.get(p.id)?.strokes.
         class="wall__item"
         :class="{ 'is-active': isActive(p), 'is-offline': !p.connected }"
         :style="{ '--tilt': `${seededBetween(p.id, -2.5, 2.5)}deg` }"
-        :aria-label="`${p.nickname}: ${strokeCount(p)} strokes`"
+        :aria-label="t('host.wallItem', { name: p.nickname, n: strokeCount(p) })"
       >
         <div class="wall__paper">
           <DrawingThumb :drawing="drawings.get(p.id)" />
-          <span v-if="strokeCount(p) === 0" class="wall__empty hand" aria-hidden="true">thinking…</span>
+          <span v-if="strokeCount(p) === 0" class="wall__empty hand" aria-hidden="true">{{
+            t('host.thinking')
+          }}</span>
         </div>
         <div class="wall__caption">
           <AvatarImage

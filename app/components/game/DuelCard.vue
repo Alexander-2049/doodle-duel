@@ -59,15 +59,18 @@ const sides = computed(() =>
       ]
     : [],
 )
+const { t, prompt: localizedPrompt } = useI18n()
 </script>
 
 <template>
   <section class="duel" aria-live="polite">
     <Transition name="duel" mode="out-in">
       <div v-if="shown" :key="shown.pairKey" class="duel__body">
-        <p class="duel__ask hand">
-          Which <span class="duel__prompt">«{{ prompt }}»</span> is better?
-        </p>
+        <I18nT keypath="duel.which" tag="p" class="duel__ask hand">
+          <template #prompt
+            ><span class="duel__prompt">«{{ localizedPrompt(prompt) }}»</span></template
+          >
+        </I18nT>
         <div class="duel__pair">
           <button
             v-for="(s, i) in sides"
@@ -80,7 +83,7 @@ const sides = computed(() =>
             }"
             :style="{ '--tilt': i === 0 ? '-1.5deg' : '1.5deg' }"
             :disabled="!!picked"
-            :aria-label="`Drawing ${s.key}`"
+            :aria-label="t('duel.drawing', { side: s.key })"
             @click="pick(s.side.drawingId)"
           >
             <DrawingReplay :strokes="s.side.strokes" />
@@ -89,7 +92,7 @@ const sides = computed(() =>
               class="duel__stamp"
               color="var(--marker-green)"
               :tilt="-14"
-              >my pick</UiStamp
+              >{{ t('duel.myPick') }}</UiStamp
             >
             <span v-if="author(s.side.drawingId)" class="duel__author">
               <AvatarImage
@@ -104,13 +107,9 @@ const sides = computed(() =>
         </div>
       </div>
       <div v-else key="done" class="duel__done">
-        <p class="duel__done-title">{{ judged > 0 ? 'All judged! 🎉' : 'Nothing to judge here' }}</p>
+        <p class="duel__done-title">{{ judged > 0 ? t('duel.allJudged') : t('duel.nothing') }}</p>
         <p class="duel__done-note">
-          {{
-            judged > 0
-              ? `You voted in ${judged} ${judged === 1 ? 'duel' : 'duels'}. Results are coming up on the big screen.`
-              : 'Your own drawing is in every duel left. Watch the big screen!'
-          }}
+          {{ judged > 0 ? t('duel.youVoted', { n: judged }) : t('duel.ownEverywhere') }}
         </p>
       </div>
     </Transition>

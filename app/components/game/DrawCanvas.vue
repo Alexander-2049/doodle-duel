@@ -155,7 +155,19 @@ function reset(next: Stroke[]) {
 }
 defineExpose({ reset })
 
-const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'brown']
+const { t } = useI18n()
+const colorNames = [
+  'ink',
+  'red',
+  'orange',
+  'yellow',
+  'green',
+  'teal',
+  'blue',
+  'purple',
+  'pink',
+  'brown',
+] as const
 </script>
 
 <template>
@@ -167,7 +179,7 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
           class="draw__canvas"
           data-testid="draw-canvas"
           role="img"
-          :aria-label="`Your drawing, ${strokeCount} strokes`"
+          :aria-label="t('draw.canvas', { n: strokeCount })"
           @pointerdown="onDown"
           @pointermove="onMove"
           @pointerup="onUp"
@@ -175,13 +187,15 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
           @contextmenu.prevent
         />
         <Transition name="stamp">
-          <div v-if="disabled" class="draw__stamp"><UiStamp>pencils down!</UiStamp></div>
+          <div v-if="disabled" class="draw__stamp">
+            <UiStamp>{{ t('draw.pencilsDown') }}</UiStamp>
+          </div>
         </Transition>
       </div>
     </div>
 
-    <div class="draw__tools" role="toolbar" aria-label="Drawing tools">
-      <div class="draw__palette" role="radiogroup" aria-label="Colour">
+    <div class="draw__tools" role="toolbar" :aria-label="t('draw.tools')">
+      <div class="draw__palette" role="radiogroup" :aria-label="t('draw.colour')">
         <button
           v-for="(c, i) in PALETTE"
           :key="c"
@@ -190,12 +204,12 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
           class="draw__swatch"
           :style="{ '--swatch': c }"
           :aria-checked="color === c"
-          :aria-label="colorNames[i]"
+          :aria-label="t(`draw.colors.${colorNames[i]!}`)"
           @click="pickColor(c)"
         />
       </div>
       <div class="draw__row">
-        <div class="draw__sizes" role="radiogroup" aria-label="Brush size">
+        <div class="draw__sizes" role="radiogroup" :aria-label="t('draw.brush')">
           <button
             v-for="(w, i) in BRUSH_SIZES"
             :key="w"
@@ -203,7 +217,7 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
             role="radio"
             class="draw__size"
             :aria-checked="width === w"
-            :aria-label="`brush ${['thin', 'medium', 'thick', 'huge'][i]}`"
+            :aria-label="t(`draw.${(['thin', 'medium', 'thick', 'huge'] as const)[i]!}`)"
             @click="width = w"
           >
             <span :style="{ width: `${6 + i * 6}px`, height: `${6 + i * 6}px` }" />
@@ -213,7 +227,7 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
           type="button"
           class="draw__tool"
           :aria-pressed="color === ERASER"
-          aria-label="Eraser"
+          :aria-label="t('draw.eraser')"
           @click="toggleEraser"
         >
           🧽
@@ -221,7 +235,7 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
         <button
           type="button"
           class="draw__tool"
-          aria-label="Undo"
+          :aria-label="t('draw.undo')"
           :disabled="strokeCount === 0"
           @click="undo"
         >
@@ -231,11 +245,11 @@ const colorNames = ['ink', 'red', 'orange', 'yellow', 'green', 'teal', 'blue', '
           type="button"
           class="draw__tool draw__tool--clear"
           :class="{ 'is-armed': confirmClear }"
-          :aria-label="confirmClear ? 'Tap again to clear' : 'Clear'"
+          :aria-label="confirmClear ? t('draw.clearConfirm') : t('draw.clear')"
           :disabled="strokeCount === 0"
           @click="clear"
         >
-          {{ confirmClear ? 'sure?' : '🗑️' }}
+          {{ confirmClear ? t('draw.sure') : '🗑️' }}
         </button>
       </div>
     </div>

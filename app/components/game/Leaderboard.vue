@@ -161,6 +161,7 @@ const moodOf = (id: string) => {
   const row = props.rows.find((r) => r.participantId === id)
   return row && row.delta > 0 ? ('happy' as const) : ('neutral' as const)
 }
+const { t } = useI18n()
 </script>
 
 <template>
@@ -175,7 +176,13 @@ const moodOf = (id: string) => {
           'is-leader': crowned.has(row.participantId),
           'is-comeback': showEvents && comebacks.includes(row.participantId),
         }"
-        :aria-label="`${settled ? row.rank : (row.prevRank ?? '–')}. ${byId.get(row.participantId)?.nickname ?? '?'}: ${row.score} points`"
+        :aria-label="
+          t('board.row', {
+            place: settled ? row.rank : (row.prevRank ?? '–'),
+            name: byId.get(row.participantId)?.nickname ?? '?',
+            n: row.score,
+          })
+        "
       >
         <span class="lb__rank hand">{{ settled ? row.rank : (row.prevRank ?? '–') }}</span>
         <span class="lb__who">
@@ -190,16 +197,16 @@ const moodOf = (id: string) => {
             :mood="moodOf(row.participantId)"
             size="1.7em"
           />
-          <span class="lb__name hand">{{ byId.get(row.participantId)?.nickname ?? 'someone' }}</span>
-          <UiStamp v-if="showEvents && comebacks.includes(row.participantId)" class="lb__stamp" :tilt="-8"
-            >comeback!</UiStamp
-          >
+          <span class="lb__name hand">{{ byId.get(row.participantId)?.nickname ?? t('board.someone') }}</span>
+          <UiStamp v-if="showEvents && comebacks.includes(row.participantId)" class="lb__stamp" :tilt="-8">{{
+            t('board.comeback')
+          }}</UiStamp>
           <UiStamp
             v-if="showEvents && tie.includes(row.participantId)"
             class="lb__stamp"
             color="var(--marker-blue)"
             :tilt="6"
-            >tie!</UiStamp
+            >{{ t('board.tie') }}</UiStamp
           >
         </span>
         <span class="lb__score">
@@ -210,7 +217,7 @@ const moodOf = (id: string) => {
         </span>
       </li>
     </TransitionGroup>
-    <p v-if="hidden" class="lb__more">+ {{ hidden }} more</p>
+    <p v-if="hidden" class="lb__more">{{ t('board.more', { n: hidden }) }}</p>
   </div>
 </template>
 

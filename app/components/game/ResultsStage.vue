@@ -15,7 +15,8 @@ const props = defineProps<{
 }>()
 
 const byId = computed(() => new Map(props.participants.map((p) => [p.id, p])))
-const name = (id: string) => byId.value.get(id)?.nickname ?? 'someone'
+const { t, prompt: localizedPrompt } = useI18n()
+const name = (id: string) => byId.value.get(id)?.nickname ?? t('board.someone')
 const ev = <T extends RareEvent['type']>(type: T) =>
   props.results.events.filter((e): e is Extract<RareEvent, { type: T }> => e.type === type)
 
@@ -35,17 +36,22 @@ const captions = computed(() =>
   props.results.events.flatMap((e): { icon: string; text: string }[] => {
     switch (e.type) {
       case 'leader_dethroned':
-        return [{ icon: '👑', text: `${name(e.to)} takes the crown from ${name(e.from)}!` }]
+        return [{ icon: '👑', text: t('results.dethroned', { to: name(e.to), from: name(e.from) }) }]
       case 'tie_for_first':
-        return [{ icon: '🤝', text: `${e.ids.map(name).join(' & ')} share first place` }]
+        return [{ icon: '🤝', text: t('results.tie', { names: e.ids.map(name).join(t('results.and')) }) }]
       case 'comeback':
-        return [{ icon: '🚀', text: `${name(e.participantId)} jumps from #${e.from} to #${e.to}` }]
+        return [
+          {
+            icon: '🚀',
+            text: t('results.comeback', { name: name(e.participantId), from: e.from, to: e.to }),
+          },
+        ]
       case 'flawless':
-        return [{ icon: '⭐', text: `${name(e.participantId)} won every duel` }]
+        return [{ icon: '⭐', text: t('results.flawlessEvent', { name: name(e.participantId) }) }]
       case 'unanimous':
-        return [{ icon: '💯', text: `Everyone agreed on ${name(e.participantId)}'s drawing` }]
+        return [{ icon: '💯', text: t('results.unanimous', { name: name(e.participantId) }) }]
       case 'just_in_time':
-        return [{ icon: '⏱️', text: `${name(e.participantId)} finished just in time` }]
+        return [{ icon: '⏱️', text: t('results.justInTimeEvent', { name: name(e.participantId) }) }]
       default:
         return []
     }
@@ -56,15 +62,17 @@ const captions = computed(() =>
 <template>
   <div class="results" data-testid="results">
     <div class="results__grid">
-      <section class="results__podium" aria-label="Best drawings of the round">
+      <section class="results__podium" :aria-label="t('results.best')">
         <h2 class="results__title">
-          <span class="hand">round {{ results.round }} · </span
-          ><span class="results__prompt">«{{ prompt }}»</span>
+          <span class="hand">{{ t('results.round', { round: results.round }) }}</span><span
+            class="results__prompt"
+            >«{{ localizedPrompt(prompt) }}»</span
+          >
         </h2>
         <p v-if="noContest" class="results__empty hand">
-          Not enough drawings for duels this round. Pencils ready for the next one!
+          {{ t('results.noContest') }}
         </p>
-        <p v-else-if="results.top.length === 0" class="results__empty hand">No votes this round 🤷</p>
+        <p v-else-if="results.top.length === 0" class="results__empty hand">{{ t('results.noVotes') }}</p>
         <ol v-else class="results__top" :style="{ '--n': results.top.length }">
           <li
             v-for="(w, i) in results.top"
@@ -77,20 +85,20 @@ const captions = computed(() =>
                 :strokes="w.strokes"
                 :replay="!instant"
                 :duration-ms="2200 + i * 300"
-                :label="`${name(w.participantId)}'s drawing`"
+                :label="t('results.drawingOf', { name: name(w.participantId) })"
               />
               <span
                 v-if="settled && flawless.has(w.participantId)"
                 class="results__star"
-                aria-label="flawless"
+                :aria-label="t('results.flawless')"
                 >⭐</span
               >
               <UiStamp v-if="settled && unanimous.has(w.participantId)" class="results__stamp" :tilt="-16"
                 >100%</UiStamp
               >
-              <span v-if="settled && justInTime.has(w.participantId)" class="results__scribble hand"
-                >just in time!</span
-              >
+              <span v-if="settled && justInTime.has(w.participantId)" class="results__scribble hand">{{
+                t('results.justInTime')
+              }}</span>
             </div>
             <p class="results__caption">
               <span class="results__place" aria-hidden="true">{{ places[i] }}</span>
@@ -102,16 +110,16 @@ const captions = computed(() =>
                 :idle="false"
               />
               <span class="hand">{{ name(w.participantId) }}</span>
-              <span class="results__wins">{{ w.wins }} {{ w.wins === 1 ? 'win' : 'wins' }}</span>
+              <span class="results__wins">{{ t('results.wins', { n: w.wins }) }}</span>
             </p>
           </li>
         </ol>
         <p class="results__votes">
-          {{ results.totalVotes }} {{ results.totalVotes === 1 ? 'vote' : 'votes' }} cast
+          {{ t('results.votesCast', { n: results.totalVotes }) }}
         </p>
       </section>
 
-      <section class="results__board" aria-label="Leaderboard">
+      <section class="results__board" :aria-label="t('results.leaderboard')">
         <Leaderboard
           :key="results.round"
           :rows="results.leaderboard"
