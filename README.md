@@ -87,6 +87,7 @@ expire with everyone else's after 30 days.
 - [`docs/architecture.md`](docs/architecture.md): architecture diagrams, data model, WebSocket protocol
 - [`docs/adr/`](docs/adr/README.md): architecture decision records
 - [`changes/`](changes/README.md): step-by-step development log (what was added, changed and verified, with screenshots)
+- [`docs/report/`](docs/report/): drafts of the course report (content for the TSI template) and the presentation plan
 - REST API: OpenAPI 3.1 at `GET /api/openapi.json`, generated from the same Zod schemas the handlers validate with
   ([`server/utils/openapi.ts`](server/utils/openapi.ts)); a unit test keeps it in step with `server/api/`.
 
