@@ -12,7 +12,12 @@ const route = useRoute()
 <template>
   <div class="app-shell">
     <header class="app-shell__header">
-      <NuxtLink to="/" class="app-shell__home" :aria-label="t('common.home')"><AppLogo size="sm" /></NuxtLink>
+      <div class="app-shell__start">
+        <UiBackButton v-if="route.path !== '/'" />
+        <NuxtLink to="/" class="app-shell__home" :aria-label="t('common.home')"
+          ><AppLogo size="sm"
+        /></NuxtLink>
+      </div>
       <div class="app-shell__tools">
         <NuxtLink
           v-if="route.path === '/'"
@@ -59,6 +64,11 @@ const route = useRoute()
 
   &__home {
     text-decoration: none;
+  }
+
+  &__start {
+    display: flex;
+    align-items: center;
   }
 
   &__main {

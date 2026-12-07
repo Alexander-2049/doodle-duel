@@ -106,7 +106,7 @@ export interface RoomManagerDeps {
   now?: () => number
   rng?: () => number
   newId?: () => string
-  /** Pause between the last possible vote and the results, so the last voter sees the reveal. */
+  /** Pause between the last possible vote and the results, so the last voter sees the stamp on their pick. */
   earlyEndDelayMs?: number
   /** How long a participant stays "connected" after their socket closes (page reload, network blip). */
   disconnectGraceMs?: number
@@ -533,11 +533,7 @@ export class RoomManager {
         500,
       ).unref?.()
 
-    for (const c of room.connections.values()) {
-      if (c.who.kind === 'participant' && c.who.id === voterId) {
-        this.send(c.peer, { t: 'reveal', reveal: { pairKey: key, picked: pick, authors } })
-      }
-    }
+    // No author reveal after a vote: names stay hidden until the round's results (anonymous voting, step 13).
     this.sendDuel(room, voterId)
     this.queueProgress(room)
     this.endIfAllVoted(room)

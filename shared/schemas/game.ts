@@ -13,13 +13,6 @@ export const DuelSchema = z.object({
 })
 export type Duel = z.infer<typeof DuelSchema>
 
-/** After a vote the authors are revealed to that voter (spec §4: avatars appear in duels after voting). */
-export const DuelRevealSchema = z.object({
-  pairKey: z.string(),
-  picked: z.string(),
-  authors: z.record(z.string(), z.string()), // drawingId → participantId
-})
-export type DuelReveal = z.infer<typeof DuelRevealSchema>
 
 export const LeaderRowSchema = z.object({
   participantId: z.string(),

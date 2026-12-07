@@ -1,12 +1,16 @@
 <script setup lang="ts">
 const { t } = useI18n()
 const { loggedIn, user } = useUserSession()
+const route = useRoute()
 </script>
 
 <template>
   <div class="layout">
     <header class="layout__header">
-      <NuxtLink to="/" class="layout__home" :aria-label="t('common.home')"><AppLogo size="sm" /></NuxtLink>
+      <div class="layout__start">
+        <UiBackButton v-if="route.path !== '/'" />
+        <NuxtLink to="/" class="layout__home" :aria-label="t('common.home')"><AppLogo size="sm" /></NuxtLink>
+      </div>
       <div class="layout__tools">
         <NuxtLink
           to="/account"
@@ -77,5 +81,10 @@ const { loggedIn, user } = useUserSession()
       display: none;
     }
   }
+}
+
+.layout__start {
+  display: flex;
+  align-items: center;
 }
 </style>

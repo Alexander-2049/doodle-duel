@@ -1,4 +1,4 @@
-import { devices, expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { devices, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 /**
  * Pages are server-rendered: a button is visible before hydration attaches its handler, and a click in that moment
@@ -50,4 +50,17 @@ export async function scribble(page: Page, from: [number, number], to: [number, 
     )
   }
   await page.mouse.up()
+}
+
+/**
+ * The projector wall is anonymous (no names, order shuffled per round), so a test finds a player's tile by what
+ * changed: the index of the tile whose accessible name is `label`. The order is stable within a round.
+ */
+export async function wallIndexOf(wall: Locator, label: string): Promise<number> {
+  const labels = await wall
+    .getByRole('listitem')
+    .evaluateAll((items) => items.map((i) => i.getAttribute('aria-label')))
+  const index = labels.indexOf(label)
+  expect(index, `a wall tile labelled "${label}" in ${JSON.stringify(labels)}`).toBeGreaterThanOrEqual(0)
+  return index
 }

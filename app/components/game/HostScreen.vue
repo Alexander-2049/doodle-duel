@@ -49,11 +49,16 @@ const shownResults = computed(() =>
     : null,
 )
 /** Everyone who is a player now, or already drew something this round (then switched role). */
-const wallPlayers = computed(() =>
+const drawers = computed(() =>
   [...participants.value]
     .filter((p) => p.role === 'player' || (byPlayer.get(p.id)?.strokes.length ?? 0) > 0)
     .sort((a, b) => a.joinedAt - b.joinedAt),
 )
+/** The wall in a shuffled order, new every round but stable within it: tile positions do not tell who drew what. */
+const wallPlayers = computed(() => {
+  const round = phase.value?.round ?? 0
+  return [...drawers.value].sort((a, b) => hashString(`${round}:${a.id}`) - hashString(`${round}:${b.id}`))
+})
 const now = useServerNow()
 // Phones cannot open "localhost": the server tells which address to show (domain, or the LAN IP).
 const { data: joinOriginData } = useFetch<{ origin: string }>('/api/join-origin', { server: false })
@@ -100,7 +105,13 @@ function togglePhoto(participantId: string, hide: boolean) {
 function start() {
   send({ t: 'host', action: 'start' })
 }
+// Cancelling (lobby) or ending (running) is final for everyone: always confirmed in a sheet first.
+const confirmEnd = ref(false)
 function end() {
+  confirmEnd.value = true
+}
+function confirmEndNow() {
+  confirmEnd.value = false
   send({ t: 'host', action: 'end' })
 }
 function togglePause() {
@@ -110,13 +121,15 @@ function skip() {
   send({ t: 'host', action: 'skip' })
 }
 
-// Keyboard shortcuts for the presenter: H toggles the HUD, P pauses/resumes, N skips to the next phase.
+// Keyboard shortcuts for the presenter: H toggles the HUD, P pauses/resumes, N skips to the next phase,
+// E cancels (lobby) or ends (running) the game after a confirmation.
 // Matched by physical key (e.code), so they also work with a Latvian or Russian keyboard layout;
 // every shortcut has a button too, so a mouse (or a presentation clicker) is enough.
 function onKey(e: KeyboardEvent) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
   if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')) return
   if (e.code === 'KeyH') showHud.value = !showHud.value
+  if (e.code === 'KeyE' && (inLobby.value || running.value)) end()
   if (!running.value) return
   if (e.code === 'KeyP') togglePause()
   if (e.code === 'KeyN') skip()
@@ -176,6 +189,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               :total-ms="phase.durationMs"
               class="hs-draw__timer"
             />
+            <!-- Who plays, apart from the anonymous wall and without any per-person state that could match a tile. -->
+            <div class="hs-who" data-testid="drawing-now">
+              <span class="hs-who__label hand">{{ t('host.drawingNow') }}</span>
+              <ul class="hs-who__list">
+                <li v-for="p in drawers" :key="p.id" :title="p.nickname">
+                  <AvatarImage :avatar="p.avatar" size="2rem" :idle="false" />
+                  <span class="visually-hidden">{{ p.nickname }}</span>
+                </li>
+              </ul>
+            </div>
           </div>
           <LiveWall
             :players="wallPlayers"
@@ -225,6 +248,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           />
         </div>
 
+        <!-- Cancelled in the lobby: no rounds, no podium. -->
+        <div v-else-if="phase?.status === 'finished' && phase.round === 0" key="cancelled" class="hs-round">
+          <UiCard taped class="hs-cancelled" data-testid="cancelled">
+            <h2>{{ t('host.cancelled') }}</h2>
+            <NuxtLink to="/" class="hand">{{ t('host.newGame') }} →</NuxtLink>
+          </UiCard>
+        </div>
         <div v-else-if="phase?.status === 'finished'" key="finished" class="hs-full">
           <FinalStage
             :results="results"
@@ -248,7 +278,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <div class="hs-side">
         <JoinQr v-if="participants.length > 0 && inLobby" :url="joinUrl" class="hs-side__qr" />
         <JoinQr
-          v-else-if="phase?.status === 'finished' && galleryUrl"
+          v-else-if="phase?.status === 'finished' && phase.round > 0 && galleryUrl"
           :url="galleryUrl"
           :caption="t('final.galleryQr')"
           class="hs-side__qr"
@@ -269,6 +299,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <p class="hs-side__hint">
             {{ canStart ? t('host.ready') : t('host.waiting') }}
           </p>
+          <UiButton size="sm" variant="ghost" aria-keyshortcuts="E" @click="end">{{
+            t('host.cancel')
+          }}</UiButton>
         </div>
         <div v-else-if="running" class="hs-side__controls" :aria-label="t('host.controls')">
           <UiButton size="sm" variant="secondary" :seed="12" aria-keyshortcuts="P" @click="togglePause">
@@ -277,7 +310,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <UiButton size="sm" variant="secondary" :seed="13" aria-keyshortcuts="N" @click="skip">{{
             t('host.next')
           }}</UiButton>
-          <UiButton size="sm" variant="ghost" @click="end">{{ t('host.end') }}</UiButton>
+          <UiButton size="sm" variant="secondary" :seed="14" aria-keyshortcuts="E" @click="end">{{
+            t('host.end')
+          }}</UiButton>
         </div>
         <p v-if="lastError" class="hs-side__error" role="alert">{{ errorText(lastError) }}</p>
         <button
@@ -295,6 +330,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     </template>
   </HostLayout>
   <PaperPlane v-if="plane" :message="plane" />
+  <UiSheet v-model:open="confirmEnd" :title="inLobby ? t('host.cancelTitle') : t('host.endTitle')">
+    <p>{{ inLobby ? t('host.cancelText') : t('host.endText') }}</p>
+    <div class="hs-confirm">
+      <UiButton variant="danger" data-testid="confirm-end" @click="confirmEndNow">
+        {{ inLobby ? t('host.cancelConfirm') : t('host.endConfirm') }}
+      </UiButton>
+      <UiButton variant="ghost" @click="confirmEnd = false">{{ t('host.keepPlaying') }}</UiButton>
+    </div>
+  </UiSheet>
 </template>
 
 <style scoped lang="scss">
@@ -571,5 +615,47 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .hs-stage__url {
   font-size: 0.8em;
   letter-spacing: 0.04em;
+}
+
+.hs-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: f.space(3);
+  margin-top: f.space(4);
+}
+
+.hs-cancelled {
+  display: grid;
+  gap: f.space(3);
+  place-items: center;
+  font-size: f.font-size('xl');
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.hs-who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: f.space(2);
+  align-items: center;
+
+  &__label {
+    font-size: f.font-size('md');
+    color: f.c('text-muted');
+  }
+
+  &__list {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+
+    li + li {
+      margin-left: -0.5rem; // a little stack of faces
+    }
+  }
 }
 </style>

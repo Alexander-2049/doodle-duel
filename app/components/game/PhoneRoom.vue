@@ -13,7 +13,6 @@ const {
   phase,
   drawings,
   duel,
-  reveal,
   results,
   snapshotVersion,
   lastError,
@@ -99,12 +98,34 @@ const mood = computed(() => {
   }
   return 'neutral' as const
 })
+
+// Leaving during a running game (back button, browser back, a link) asks first; in the lobby and at the end it does not.
+const leaveAnswer = shallowRef<((leave: boolean) => void) | null>(null)
+const askingLeave = computed({
+  get: () => leaveAnswer.value !== null,
+  set: (open: boolean) => {
+    if (!open) answerLeave(false)
+  },
+})
+function answerLeave(leave: boolean) {
+  leaveAnswer.value?.(leave)
+  leaveAnswer.value = null
+}
+onBeforeRouteLeave(() => {
+  const status = phase.value?.status
+  if (!status || status === 'lobby' || status === 'finished' || me.value?.role === 'spectator') return true
+  return new Promise<boolean>((resolve) => (leaveAnswer.value = resolve))
+})
 </script>
 
 <template>
   <div class="phone-room">
     <header class="phone-room__top">
-      <span class="hand phone-room__code">{{ t('phone.room', { code }) }}</span>
+      <I18nT keypath="phone.room" tag="span" class="hand phone-room__code">
+        <template #code
+          ><span class="room-code">{{ code }}</span></template
+        >
+      </I18nT>
       <ConnectionBadge :status="status" :rtt="rtt" />
     </header>
 
@@ -138,6 +159,16 @@ const mood = computed(() => {
         </p>
       </section>
 
+      <section
+        v-else-if="phase.status === 'finished' && phase.round === 0"
+        key="cancelled"
+        class="phone-room__panel"
+        data-testid="cancelled"
+      >
+        <h1 class="phone-room__headline">{{ t('phone.cancelledTitle') }}</h1>
+        <p>{{ t('phone.cancelledText') }}</p>
+        <NuxtLink to="/" class="hand">{{ t('room.backHome') }}</NuxtLink>
+      </section>
       <section v-else-if="phase.status === 'finished'" key="finished" class="phone-room__panel">
         <h1 class="phone-room__headline">{{ t('phone.wrapTitle') }}</h1>
         <p v-if="myRow" class="phone-room__final hand" data-testid="my-final">
@@ -166,13 +197,7 @@ const mood = computed(() => {
           </p>
           <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
         </div>
-        <DuelCard
-          :duel="duel"
-          :reveal="reveal"
-          :participants="participants"
-          :prompt="phase.prompt"
-          @vote="onVote"
-        />
+        <DuelCard :duel="duel" :prompt="phase.prompt" @vote="onVote" />
       </section>
 
       <section
@@ -252,6 +277,15 @@ const mood = computed(() => {
 
     <p v-if="lastError" class="phone-room__error" role="alert">{{ errorText(lastError) }}</p>
 
+    <UiSheet v-model:open="askingLeave" :title="t('phone.leaveTitle')">
+      <p>{{ t('phone.leaveText') }}</p>
+      <div class="phone-room__confirm">
+        <UiButton @click="answerLeave(false)">{{ t('phone.leaveStay') }}</UiButton>
+        <UiButton variant="ghost" data-testid="confirm-leave" @click="answerLeave(true)">{{
+          t('phone.leaveGo')
+        }}</UiButton>
+      </div>
+    </UiSheet>
     <UiSheet v-model:open="editing" :title="t('join.yourAvatar')">
       <AvatarEditor v-if="draft" v-model="draft" @done="saveAvatar" />
     </UiSheet>
@@ -482,5 +516,12 @@ const mood = computed(() => {
   align-self: center;
   font-size: 1.4rem;
   color: inherit;
+}
+
+.phone-room__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: f.space(3);
+  margin-top: f.space(4);
 }
 </style>

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { DrawOpSchema, DrawingViewSchema } from './drawing'
-import { DuelRevealSchema, DuelSchema, RoundResultsSchema, VoteProgressSchema } from './game'
+import { DuelSchema, RoundResultsSchema, VoteProgressSchema } from './game'
 import { ParticipantRoleSchema, PublicParticipantSchema, RoomSettingsSchema, RoomStatusSchema } from './room'
 
 // ---- Client → server -------------------------------------------------------
@@ -93,7 +93,6 @@ export const ServerMessageSchema = z.discriminatedUnion('t', [
   /** The next duel for this voter; null = nothing left to judge in this round. */
   z.object({ t: z.literal('duel'), round: z.number().int(), duel: DuelSchema.nullable() }),
   /** Sent to a voter after their vote: who drew the two drawings. */
-  z.object({ t: z.literal('reveal'), reveal: DuelRevealSchema }),
   z.object({ t: z.literal('votes'), round: z.number().int(), progress: VoteProgressSchema }),
   z.object({ t: z.literal('results'), results: RoundResultsSchema }),
   z.object({ t: z.literal('hud'), hud: HudSchema }),

@@ -4,6 +4,7 @@ import type en from './en'
 /** Русский. Plurals: one (1, 21 …), few (2–4, 22–24 …), many (0, 5–20, 25 …). */
 const ru: Translation<typeof en> = {
   common: {
+    back: 'Назад',
     home: 'Doodle Duel: на главную',
     close: 'Закрыть',
     language: 'Язык',
@@ -119,6 +120,12 @@ const ru: Translation<typeof en> = {
     failed: 'Загрузка не удалась, попробуй ещё раз.',
   },
   phone: {
+    cancelledTitle: 'Ведущий отменил игру',
+    cancelledText: 'Попроси новый код или создай свою игру.',
+    leaveTitle: 'Выйти из игры?',
+    leaveText: 'Раунд ещё идёт. Твоё место сохранится: открой комнату снова, чтобы вернуться.',
+    leaveStay: 'остаться',
+    leaveGo: 'выйти',
     editAvatar: 'Изменить аватар',
     photoHidden: 'Ведущий скрыл твоё фото, все видят нарисованное лицо.',
     room: 'комната {code}',
@@ -195,6 +202,24 @@ const ru: Translation<typeof en> = {
     ownEverywhere: 'Во всех оставшихся дуэлях есть твой рисунок. Смотри на большой экран!',
   },
   host: {
+    wallItemAnon: plural({
+      one: 'Рисунок: {n} штрих',
+      few: 'Рисунок: {n} штриха',
+      many: 'Рисунок: {n} штрихов',
+      other: 'Рисунок: {n} штриха',
+    }),
+    drawingNow: 'сейчас рисуют',
+    cancel: 'отменить игру',
+    cancelTitle: 'Отменить эту игру?',
+    cancelText:
+      'Все в комнате увидят, что игра отменена. Ещё ничего не сыграно, поэтому ничего не сохраняется.',
+    cancelConfirm: 'Отменить игру',
+    endTitle: 'Закончить игру сейчас?',
+    endText: 'Раунд сразу остановится. Набранные очки окончательные, в галерее останутся завершённые раунды.',
+    endConfirm: 'Закончить игру',
+    keepPlaying: 'продолжить игру',
+    cancelled: 'Игра отменена',
+    newGame: 'Создать новую игру',
     pageTitle: 'Ведущий · {code} · Doodle Duel',
     notFound: 'Комната {code} не найдена',
     notYours: 'Этот экран принадлежит ведущему',
@@ -230,12 +255,6 @@ const ru: Translation<typeof en> = {
     hidePhotoShort: 'скрыть фото',
     offline: 'не в сети',
     thinking: 'думает…',
-    wallItem: plural({
-      one: '{name}: {n} штрих',
-      few: '{name}: {n} штриха',
-      many: '{name}: {n} штрихов',
-      other: '{name}: {n} штриха',
-    }),
   },
   voting: {
     judges: plural({
@@ -295,8 +314,6 @@ const ru: Translation<typeof en> = {
     hide: 'скрыть',
     show: 'показать',
     hidden: 'скрыто ведущим',
-    hideOf: 'Скрыть рисунок {name}',
-    showOf: 'Показать рисунок {name}',
     hideThis: 'Скрыть этот рисунок',
     showThis: 'Показать этот рисунок',
     failed: 'Не получилось, попробуй ещё раз.',

@@ -57,3 +57,50 @@ Each part is committed separately and documented here as it lands.
 | ![](assets/13-01-host-lobby-code-font.png)      | ![](assets/13-03-phone-se-home-code-error.png)                                 |
 
 ![Latvian home on a Pixel: host card with title + button in one row, text and account link below](assets/13-04-phone-lv-home.png)
+
+## 13d–f · Navigation, cancelling a game, anonymous voting
+
+### Navigation
+
+- A **← Back** button in the header of every page except home (`UiBackButton`). It goes back in the browser history
+  when the previous page was in this app (vue-router's `history.state.back`), otherwise home: a page opened from a
+  QR code or a shared link has no history to go back to. Browser back/forward keep working as usual.
+- **Leaving a running game asks first** (`onBeforeRouteLeave` in the phone room: header button, browser back, any link).
+  The seat stays: opening the room again continues the game. In the lobby and after the game it does not ask.
+
+### The host can cancel or end the game
+
+- Lobby: **cancel game** (button or `E`). Running: **end game**, no longer a faint ghost button (button or `E`).
+- Both ask in a sheet first ("keep playing" closes it); nothing happens on one accidental tap or key press.
+- A game cancelled in the lobby is a `finished` game with 0 rounds. The projector shows "Game cancelled" with a link to
+  create a new game (no gallery QR: there is nothing to look back at); the phones show "The host cancelled the game".
+
+### Anonymous voting (no bias)
+
+- **Phones:** after a vote only the "my pick" stamp shows, then the next duel. The server no longer sends the
+  `reveal` message (removed from the WebSocket contract). Names come with the round's results.
+- **Projector while drawing:** the wall tiles carry no name or avatar, and their order is shuffled per round
+  (`hashString(round:id)`: the same on every host screen, new every round). Who plays is shown apart from the wall as a
+  row of faces ("drawing now") with **no** per-person state: a "has drawn ✓" mark appearing at the same moment as a
+  tile's first stroke would give the author away. Moderation buttons say "Hide this drawing".
+- The voting screen on the projector was already anonymous (step 06).
+
+### Tests
+
+- New `tests/e2e/navigation.spec.ts`:
+  - cancel in the lobby (`E` opens the sheet, "keep playing" changes nothing, confirm → both screens show it, no gallery QR);
+  - header Back and browser back/forward;
+  - Back from a directly opened page goes home;
+  - leaving mid-round asks: "stay" keeps the round, "leave" goes home, reopening the room continues it;
+  - ending a running game asks first.
+- The wall and duel specs no longer find tiles by name, because there are none. A test finds a player's tile as **the tile that changed** (`wallIndexOf` in `helpers.ts`), and checks the order is the same on a second host screen.
+- They also assert that the wall contains no player names, and that the voter's phone shows none after voting.
+- `tests/integration/game-loop.test.ts`: the check "nobody judges their own drawing" used to read the reveal messages. It now reads the **saved votes in MongoDB**: each author judged exactly 1 pair, the voter all 3, never their own. It also asserts that no duel message contains any participant id.
+
+| Cancel in the lobby: always confirmed     | Projector while drawing: anonymous, shuffled tiles; faces apart |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| ![](assets/13-05-host-cancel-confirm.png) | ![](assets/13-06-host-anonymous-wall.png)                       |
+
+| Back during a round: asks first           | After a vote: the stamp, no names         |
+| ----------------------------------------- | ----------------------------------------- |
+| ![](assets/13-07-phone-leave-confirm.png) | ![](assets/13-08-phone-vote-no-names.png) |

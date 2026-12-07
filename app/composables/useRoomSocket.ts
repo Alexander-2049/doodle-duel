@@ -1,6 +1,6 @@
 import type { PublicParticipant } from '#shared/schemas/room'
 import type { DrawingView } from '#shared/schemas/drawing'
-import type { Duel, DuelReveal, RoundResults } from '#shared/schemas/game'
+import type { Duel, RoundResults } from '#shared/schemas/game'
 import {
   ServerMessageSchema,
   type ClientMessage,
@@ -25,7 +25,6 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
   /** Voting: this participant's current duel (null = nothing to judge right now). */
   const duel = shallowRef<Duel | null>(null)
   /** Voting: who drew the last duel this participant judged. */
-  const reveal = shallowRef<DuelReveal | null>(null)
   /** Voting: votes in so far (host screens). */
   const votes = shallowRef<{ votes: number; voters: number } | null>(null)
   /** Tech HUD numbers (host screens, once per second). */
@@ -89,7 +88,6 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
             votes.value = null
           }
           if (msg.phase.status === 'drawing') {
-            reveal.value = null
             results.value = null
           }
           phase.value = msg.phase
@@ -97,8 +95,6 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
         case 'duel':
           duel.value = msg.duel
           break
-        case 'reveal':
-          reveal.value = msg.reveal
           break
         case 'votes':
           votes.value = msg.progress
@@ -173,7 +169,6 @@ export function useRoomSocket(code: string, as: 'host' | 'participant') {
     phase,
     drawings,
     duel,
-    reveal,
     votes,
     results,
     hud,

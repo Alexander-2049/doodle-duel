@@ -4,6 +4,7 @@ import type en from './en'
 /** Latviešu. Plurals: zero (0, 10, 11–19 …), one (1, 21 …), other. */
 const lv: Translation<typeof en> = {
   common: {
+    back: 'Atpakaļ',
     home: 'Doodle Duel sākumlapa',
     close: 'Aizvērt',
     language: 'Valoda',
@@ -119,6 +120,12 @@ const lv: Translation<typeof en> = {
     failed: 'Augšupielāde neizdevās, mēģini vēlreiz.',
   },
   phone: {
+    cancelledTitle: 'Vadītājs atcēla spēli',
+    cancelledText: 'Palūdz jaunu kodu vai izveido savu spēli.',
+    leaveTitle: 'Iziet no spēles?',
+    leaveText: 'Raunds vēl turpinās. Tava vieta paliek: atver istabu vēlreiz, lai atgrieztos.',
+    leaveStay: 'palikt',
+    leaveGo: 'iziet',
     editAvatar: 'Rediģēt avataru',
     photoHidden: 'Vadītājs paslēpa tavu foto, visi redz uzzīmēto seju.',
     room: 'istaba {code}',
@@ -192,6 +199,23 @@ const lv: Translation<typeof en> = {
     ownEverywhere: 'Visos atlikušajos dueļos ir tavs zīmējums. Skaties uz lielo ekrānu!',
   },
   host: {
+    wallItemAnon: plural({
+      zero: 'Zīmējums: {n} vilcienu',
+      one: 'Zīmējums: {n} vilciens',
+      other: 'Zīmējums: {n} vilcieni',
+    }),
+    drawingNow: 'tagad zīmē',
+    cancel: 'atcelt spēli',
+    cancelTitle: 'Atcelt šo spēli?',
+    cancelText:
+      'Visi istabā redzēs, ka spēle ir atcelta. Nekas vēl nav spēlēts, tāpēc nekas netiek saglabāts.',
+    cancelConfirm: 'Atcelt spēli',
+    endTitle: 'Beigt spēli tagad?',
+    endText: 'Raunds apstājas uzreiz. Līdzšinējie punkti ir galīgi, un galerijā paliek pabeigtie raundi.',
+    endConfirm: 'Beigt spēli',
+    keepPlaying: 'turpināt spēli',
+    cancelled: 'Spēle atcelta',
+    newGame: 'Izveidot jaunu spēli',
     pageTitle: 'Vadītājs · {code} · Doodle Duel',
     notFound: 'Istaba {code} nav atrasta',
     notYours: 'Šis ekrāns pieder vadītājam',
@@ -227,11 +251,6 @@ const lv: Translation<typeof en> = {
     hidePhotoShort: 'paslēpt foto',
     offline: 'bezsaistē',
     thinking: 'domā…',
-    wallItem: plural({
-      zero: '{name}: {n} vilcienu',
-      one: '{name}: {n} vilciens',
-      other: '{name}: {n} vilcieni',
-    }),
   },
   voting: {
     judges: plural({
@@ -288,8 +307,6 @@ const lv: Translation<typeof en> = {
     hide: 'paslēpt',
     show: 'rādīt',
     hidden: 'vadītājs paslēpa',
-    hideOf: 'Paslēpt {name} zīmējumu',
-    showOf: 'Rādīt {name} zīmējumu',
     hideThis: 'Paslēpt šo zīmējumu',
     showThis: 'Rādīt šo zīmējumu',
     failed: 'Neizdevās, mēģini vēlreiz.',

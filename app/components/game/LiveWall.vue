@@ -2,7 +2,11 @@
 import type { PublicParticipant } from '#shared/schemas/room'
 import type { LiveDrawing } from '~/composables/useLiveDrawings'
 
-/** The projector's live wall: every player's canvas as a taped polaroid, sized to fill any screen. */
+/**
+ * The projector's live wall: every player's canvas as a taped polaroid, sized to fill any screen.
+ * Anonymous (step 13): no names or avatars on the tiles, and the caller shuffles the order per round, so nobody votes
+ * for a friend's drawing later. The pencil still shows which tile is being drawn on right now.
+ */
 const props = defineProps<{
   players: PublicParticipant[]
   drawings: Map<string, LiveDrawing>
@@ -18,7 +22,7 @@ const el = ref<HTMLElement | null>(null)
 const grid = useFitGrid(
   el,
   computed(() => props.players.length),
-  { gap: 18, captionPx: 44 },
+  { gap: 18, captionPx: 30 },
 )
 const now = ref(performance.now())
 let id: ReturnType<typeof setInterval> | undefined
@@ -44,7 +48,7 @@ const { t } = useI18n()
         class="wall__item"
         :class="{ 'is-active': isActive(p), 'is-offline': !p.connected, 'is-hidden': isHidden(p) }"
         :style="{ '--tilt': `${seededBetween(p.id, -2.5, 2.5)}deg` }"
-        :aria-label="t('host.wallItem', { name: p.nickname, n: strokeCount(p) })"
+        :aria-label="t('host.wallItemAnon', { n: strokeCount(p) })"
       >
         <div class="wall__paper">
           <DrawingThumb :drawing="drawings.get(p.id)" />
@@ -53,22 +57,15 @@ const { t } = useI18n()
             v-if="moderate && strokeCount(p) > 0"
             :hidden="isHidden(p)"
             :busy="busy?.has(p.id)"
-            :label="t(isHidden(p) ? 'moderation.showOf' : 'moderation.hideOf', { name: p.nickname })"
+            :label="t(isHidden(p) ? 'moderation.showThis' : 'moderation.hideThis')"
             @toggle="emit('moderate', p.id, !isHidden(p))"
           />
           <span v-if="strokeCount(p) === 0" class="wall__empty hand" aria-hidden="true">{{
             t('host.thinking')
           }}</span>
         </div>
-        <div class="wall__caption">
-          <AvatarImage
-            :avatar="p.avatar"
-            :mood="isActive(p) ? 'focused' : 'neutral'"
-            size="2.2rem"
-            :idle="false"
-          />
-          <span class="wall__name hand">{{ p.nickname }}</span>
-          <span class="wall__pencil" aria-hidden="true">✏️</span>
+        <div class="wall__caption" aria-hidden="true">
+          <span class="wall__pencil">✏️</span>
         </div>
       </li>
     </TransitionGroup>
@@ -134,18 +131,9 @@ const { t } = useI18n()
 
   &__caption {
     display: flex;
-    gap: 6px;
     align-items: center;
-    height: 38px;
-    min-width: 0;
-  }
-
-  &__name {
-    flex: 1;
-    overflow: hidden;
-    font-size: 1.3rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    justify-content: center;
+    height: 24px;
   }
 
   &__pencil {

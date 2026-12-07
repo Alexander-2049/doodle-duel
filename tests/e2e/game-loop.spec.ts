@@ -31,8 +31,8 @@ test('J3–J5 game loop: duels on phones, results and leaderboard on the project
   await scribble(anna.page, [0.1, 0.2], [0.9, 0.4])
   await scribble(max.page, [0.2, 0.8], [0.8, 0.2])
   await expect(
-    host.page.getByTestId('live-wall').getByRole('listitem', { name: 'Max: 1 stroke' }),
-  ).toBeVisible()
+    host.page.getByTestId('live-wall').getByRole('listitem', { name: 'A drawing: 1 stroke' }),
+  ).toHaveCount(2)
 
   // Pause freezes the round, resume continues; "next" ends the drawing phase.
   const controls = host.page.getByLabel('Game controls')
@@ -51,8 +51,9 @@ test('J3–J5 game loop: duels on phones, results and leaderboard on the project
   await expect(vera.page.getByRole('button', { name: 'Drawing B' })).toBeVisible()
   await pick.click()
   await expect(vera.page.getByRole('status').filter({ hasText: 'my pick' })).toBeVisible()
-  // After the vote the authors are revealed on the voter's phone.
-  await expect(vera.page.locator('.duel__author')).toHaveCount(2)
+  // Anonymous voting: after the vote no author is shown on the phone (names come with the results).
+  await vera.page.waitForTimeout(500)
+  for (const name of ['Anna', 'Max']) await expect(vera.page.getByText(name, { exact: true })).toHaveCount(0)
 
   // Everybody has voted → the results come without waiting for the timer.
   const results = host.page.getByTestId('results')
@@ -79,6 +80,7 @@ test('J3–J5 game loop: duels on phones, results and leaderboard on the project
 
   // End the game: the final podium on the projector, the final place on the phones.
   await controls.getByRole('button', { name: 'end game' }).click()
+  await host.page.getByTestId('confirm-end').click()
   await expect(host.page.getByTestId('final')).toBeVisible()
   await expect(host.page.getByRole('list', { name: 'Podium' }).getByRole('listitem')).toHaveCount(1)
   await expect(host.page.getByRole('link', { name: /New game/ })).toBeVisible()

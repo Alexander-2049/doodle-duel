@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoomAsHost, joinFromPhone, scribble, hydrated } from './helpers'
+import { createRoomAsHost, joinFromPhone, scribble, hydrated, wallIndexOf } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'multi-device scenario runs once')
 test.setTimeout(120_000)
@@ -19,16 +19,18 @@ test('J4 gallery: the host hides a drawing live, everyone gets the gallery with 
   await host.page.getByRole('button', { name: 'Start!' }).click()
   await scribble(anna.page, [0.1, 0.2], [0.9, 0.4])
   await scribble(max.page, [0.2, 0.8], [0.8, 0.2])
-  await scribble(kate.page, [0.5, 0.1], [0.5, 0.9])
   const wall = host.page.getByTestId('live-wall')
-  await expect(wall.getByRole('listitem', { name: 'Kate: 1 stroke' })).toBeVisible()
+  await expect(wall.getByRole('listitem', { name: 'A drawing: 1 stroke' })).toHaveCount(2)
+  // The wall is anonymous: Kate's tile is the one still empty before she draws.
+  const kateTile = wall.getByRole('listitem').nth(await wallIndexOf(wall, 'A drawing: 0 strokes'))
+  await scribble(kate.page, [0.5, 0.1], [0.5, 0.9])
+  await expect(kateTile).toHaveAttribute('aria-label', 'A drawing: 1 stroke')
 
   // Moderation on the projector: hide Kate's drawing (the button appears on hover, works by keyboard too).
-  const kateTile = wall.getByRole('listitem', { name: 'Kate: 1 stroke' })
   await kateTile.hover()
-  await kateTile.getByRole('button', { name: "Hide Kate's drawing" }).click()
+  await kateTile.getByRole('button', { name: 'Hide this drawing' }).click()
   await expect(kateTile.getByText('hidden by the host')).toBeVisible()
-  await expect(kateTile.getByRole('button', { name: "Show Kate's drawing" })).toHaveAttribute(
+  await expect(kateTile.getByRole('button', { name: 'Show this drawing' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
@@ -45,6 +47,7 @@ test('J4 gallery: the host hides a drawing live, everyone gets the gallery with 
   await expect(host.page.getByTestId('results')).toBeVisible()
 
   await host.page.getByLabel('Game controls').getByRole('button', { name: 'end game' }).click()
+  await host.page.getByTestId('confirm-end').click()
   await expect(host.page.getByTestId('final')).toBeVisible()
   await expect(host.page.getByRole('img', { name: /QR code for .*\/g\// })).toBeVisible()
 

@@ -1,39 +1,29 @@
 <script setup lang="ts">
-import type { Duel, DuelReveal } from '#shared/schemas/game'
-import type { PublicParticipant } from '#shared/schemas/room'
+import type { Duel } from '#shared/schemas/game'
 
 /**
- * One duel on a phone: two anonymous drawings, tap the better one. After the vote a stamp lands on the pick,
- * the authors are revealed for a moment, then the next duel slides in.
+ * One duel on a phone: two anonymous drawings, tap the better one. After the vote a stamp lands on the pick, then
+ * the next duel slides in. Authors stay hidden until the round's results (no bias towards friends or favourites).
  */
 const props = defineProps<{
   duel: Duel | null
-  reveal: DuelReveal | null
-  participants: PublicParticipant[]
   prompt: string | null
 }>()
 const emit = defineEmits<{ vote: [pairKey: string, pick: string] }>()
 
-const REVEAL_MS = 1400
+/** How long the stamp stays on the pick before the next duel. */
+const STAMP_MS = 900
 const shown = shallowRef<Duel | null>(props.duel)
 const picked = ref<string | null>(null)
 const judged = ref(0)
 let swapTimer: ReturnType<typeof setTimeout> | undefined
-
-const revealed = computed(() =>
-  shown.value && props.reveal?.pairKey === shown.value.pairKey ? props.reveal.authors : null,
-)
-const author = (drawingId: string) => {
-  const id = revealed.value?.[drawingId]
-  return id ? props.participants.find((p) => p.id === id) : undefined
-}
 
 function pick(drawingId: string) {
   if (!shown.value || picked.value) return
   picked.value = drawingId
   judged.value++
   emit('vote', shown.value.pairKey, drawingId)
-  swapTimer = setTimeout(next, REVEAL_MS)
+  swapTimer = setTimeout(next, STAMP_MS)
 }
 
 function next() {
@@ -42,7 +32,7 @@ function next() {
   shown.value = props.duel && props.duel.pairKey !== shown.value?.pairKey ? props.duel : null
 }
 
-// A new duel replaces the current one at once, unless the player is still looking at a reveal.
+// A new duel replaces the current one at once, unless the stamp on the last pick is still showing.
 watch(
   () => props.duel,
   (duel) => {
@@ -94,14 +84,6 @@ const { t, prompt: localizedPrompt } = useI18n()
               :tilt="-14"
               >{{ t('duel.myPick') }}</UiStamp
             >
-            <span v-if="author(s.side.drawingId)" class="duel__author">
-              <AvatarImage
-                :avatar="author(s.side.drawingId)!.avatar"
-                :mood="picked === s.side.drawingId ? 'happy' : 'sad'"
-                size="2rem"
-              />
-              <span class="hand">{{ author(s.side.drawingId)!.nickname }}</span>
-            </span>
           </button>
           <span class="duel__vs hand" aria-hidden="true">vs</span>
         </div>
@@ -151,7 +133,7 @@ const { t, prompt: localizedPrompt } = useI18n()
     width: min(100%, calc((100dvh - 22rem) / 2), 22rem);
     min-width: 9rem;
     padding: f.space(2);
-    color: f.c('text'); // a disabled button would grey out the revealed names
+    color: f.c('text');
     cursor: pointer;
     background: f.c('surface');
     border: 2px solid f.c('line');
@@ -192,22 +174,6 @@ const { t, prompt: localizedPrompt } = useI18n()
     translate: -50% -50%;
   }
 
-  &__author {
-    position: absolute;
-    bottom: -0.9rem;
-    left: 50%;
-    display: inline-flex;
-    gap: f.space(1);
-    align-items: center;
-    padding: 0.1rem 0.6rem 0.1rem 0.15rem;
-    white-space: nowrap;
-    background: f.c('surface');
-    border: 2px solid f.c('line');
-    border-radius: f.radius('blob');
-    translate: -50% 0;
-    animation: author-in f.duration('slow') f.ease('bounce');
-  }
-
   &__vs {
     position: absolute;
     top: 50%;
@@ -234,13 +200,6 @@ const { t, prompt: localizedPrompt } = useI18n()
   &__done-note {
     margin: 0;
     color: f.c('text-muted');
-  }
-}
-
-@keyframes author-in {
-  from {
-    opacity: 0;
-    translate: -50% 0.8rem;
   }
 }
 

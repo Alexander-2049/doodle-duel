@@ -6,6 +6,7 @@ import { plural } from '#shared/i18n/messages'
  */
 const en = {
   common: {
+    back: 'Back',
     home: 'Doodle Duel home',
     close: 'Close',
     language: 'Language',
@@ -122,6 +123,12 @@ const en = {
     failed: 'Upload failed, try again.',
   },
   phone: {
+    cancelledTitle: 'The host cancelled the game',
+    cancelledText: 'Ask for a new code, or create your own game.',
+    leaveTitle: 'Leave the game?',
+    leaveText: 'The round is still running. Your seat stays: open the room again to come back.',
+    leaveStay: 'stay',
+    leaveGo: 'leave',
     editAvatar: 'Edit your avatar',
     photoHidden: 'The host hid your photo, everyone sees the drawn face.',
     room: 'room {code}',
@@ -186,6 +193,20 @@ const en = {
     ownEverywhere: 'Your own drawing is in every duel left. Watch the big screen!',
   },
   host: {
+    wallItemAnon: plural({ one: 'A drawing: {n} stroke', other: 'A drawing: {n} strokes' }),
+    drawingNow: 'drawing now',
+    cancel: 'cancel game',
+    cancelTitle: 'Cancel this game?',
+    cancelText:
+      'Everyone in the room sees that the game was cancelled. Nothing has been played yet, so nothing is kept.',
+    cancelConfirm: 'Cancel the game',
+    endTitle: 'End the game now?',
+    endText:
+      'The round stops at once. The scores so far are final, and the gallery keeps the rounds that were finished.',
+    endConfirm: 'End the game',
+    keepPlaying: 'keep playing',
+    cancelled: 'Game cancelled',
+    newGame: 'Create a new game',
     pageTitle: 'Host · {code} · Doodle Duel',
     notFound: 'Room {code} not found',
     notYours: 'This screen belongs to the host',
@@ -221,7 +242,6 @@ const en = {
     hidePhotoShort: 'hide photo',
     offline: 'offline',
     thinking: 'thinking…',
-    wallItem: plural({ one: '{name}: {n} stroke', other: '{name}: {n} strokes' }),
   },
   voting: {
     judges: plural({ one: '{n} judge online', other: '{n} judges online' }),
@@ -266,8 +286,6 @@ const en = {
     hide: 'hide',
     show: 'show',
     hidden: 'hidden by the host',
-    hideOf: "Hide {name}'s drawing",
-    showOf: "Show {name}'s drawing",
     hideThis: 'Hide this drawing',
     showThis: 'Show this drawing',
     failed: 'Could not change it, try again.',

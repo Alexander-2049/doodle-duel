@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { HOST_VIEWPORTS } from '../../playwright.config'
-import { createRoomAsHost, joinFromPhone, scribble, hydrated } from './helpers'
+import { createRoomAsHost, joinFromPhone, scribble, hydrated, wallIndexOf } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'multi-device scenario runs once')
 test.setTimeout(90_000) // four browser contexts + pixel checks
@@ -31,13 +31,21 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
   await expect(vera.page.getByTestId('draw-canvas')).toHaveCount(0)
 
   const wall = host.page.getByTestId('live-wall')
-  await expect(wall.getByRole('listitem')).toHaveCount(2)
-  const annaThumb = wall.getByRole('listitem', { name: /^Anna/ }).locator('canvas')
-  const maxThumb = wall.getByRole('listitem', { name: /^Max/ }).locator('canvas')
-  expect(await ink(annaThumb)).toBe(0)
+  const tiles = wall.getByRole('listitem')
+  await expect(tiles).toHaveCount(2)
+  for (const tile of await tiles.all()) expect(await ink(tile.locator('canvas'))).toBe(0)
+  // Anonymous wall (step 13): no names on the projector while drawing; who plays is shown apart from the tiles.
+  await expect(wall).not.toContainText('Anna')
+  await expect(wall).not.toContainText('Max')
+  await expect(host.page.getByTestId('drawing-now').getByRole('listitem')).toHaveCount(2)
 
   await scribble(anna.page, [0.1, 0.2], [0.9, 0.3])
-  await expect(wall.getByRole('listitem', { name: 'Anna: 1 stroke' })).toBeVisible()
+  await expect(wall.getByRole('listitem', { name: 'A drawing: 1 stroke' })).toBeVisible()
+  // Anna's tile is the one that changed.
+  const annaIndex = await wallIndexOf(wall, 'A drawing: 1 stroke')
+  const annaTile = tiles.nth(annaIndex)
+  const annaThumb = annaTile.locator('canvas')
+  const maxThumb = tiles.nth(1 - annaIndex).locator('canvas')
   await expect.poll(() => ink(annaThumb)).toBeGreaterThan(200)
   expect(await ink(maxThumb)).toBe(0) // only Anna's tile changed
 
@@ -53,10 +61,10 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
   await anna.page.keyboard.press('Tab')
   expect(await outline('thin brush')).toBe('dashed')
   await scribble(anna.page, [0.2, 0.7], [0.8, 0.8])
-  await expect(wall.getByRole('listitem', { name: 'Anna: 2 strokes' })).toBeVisible()
+  await expect(annaTile).toHaveAttribute('aria-label', 'A drawing: 2 strokes')
   const withTwo = await ink(annaThumb)
   await anna.page.getByRole('button', { name: 'Undo' }).click()
-  await expect(wall.getByRole('listitem', { name: 'Anna: 1 stroke' })).toBeVisible()
+  await expect(annaTile).toHaveAttribute('aria-label', 'A drawing: 1 stroke')
   await expect.poll(() => ink(annaThumb)).toBeLessThan(withTwo)
 
   // Max draws and clears (two taps).
@@ -76,10 +84,9 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
   const second = await host.context.newPage()
   await second.goto(`/r/${host.code}/host`)
   await hydrated(second)
+  // The shuffled order is the same on every screen within a round: Anna's tile is at the same place.
   await expect
-    .poll(() =>
-      ink(second.getByTestId('live-wall').getByRole('listitem', { name: /^Anna/ }).locator('canvas')),
-    )
+    .poll(() => ink(second.getByTestId('live-wall').getByRole('listitem').nth(annaIndex).locator('canvas')))
     .toBeGreaterThan(100)
 
   // The wall fits every host screen format: no tile leaves the viewport.

@@ -126,7 +126,7 @@ async function voteUntilDone(
       if (!msg?.duel) continue
       const before = p.inbox.length
       await manager.vote(code, p.id, msg.duel.pairKey, msg.duel.left.drawingId)
-      expect(p.inbox.length).toBeGreaterThan(before) // a reveal and the next duel arrive
+      expect(p.inbox.length).toBeGreaterThan(before) // the next duel (or "nothing left") arrives
       voted = true
     }
     if (!voted) return
@@ -146,20 +146,21 @@ describe('game loop (real MongoDB, manual timers)', () => {
     await settle()
     expect((await manager.getState(code))?.status).toBe('voting')
 
-    // Players and voters get a duel; spectators do not. Nobody gets their own drawing (checked through reveals).
+    // Players and voters get a duel; spectators do not. Nobody gets their own drawing (checked in the saved votes).
     for (const nick of ['Anna', 'Max', 'Kate', 'Vera'])
       expect(last(people[nick]!.inbox, 'duel')).toMatchObject({ duel: { pairKey: expect.any(String) } })
     expect(last(people.Sam!.inbox, 'duel')).toBeUndefined()
 
     await voteUntilDone(manager, code, people, ['Anna', 'Max', 'Kate', 'Vera'])
-    for (const nick of ['Anna', 'Max', 'Kate']) {
-      const reveals = people[nick]!.inbox.filter((m) => m.t === 'reveal') as {
-        reveal: { authors: Record<string, string> }
-      }[]
-      expect(reveals).toHaveLength(1) // 3 drawings, own excluded → exactly 1 duel each
-      expect(Object.values(reveals[0]!.reveal.authors)).not.toContain(people[nick]!.id)
+    // Anonymous voting (step 13): a vote never tells the voter who drew what.
+    for (const nick of ['Anna', 'Max', 'Kate', 'Vera']) {
+      expect(people[nick]!.inbox.some((m) => (m as { t: string }).t === 'reveal')).toBe(false)
+      for (const m of people[nick]!.inbox.filter((x) => x.t === 'duel') as { duel: Duel | null }[]) {
+        if (!m.duel) continue
+        const text = JSON.stringify(m.duel)
+        for (const other of Object.values(people)) expect(text).not.toContain(other.id)
+      }
     }
-    expect(people.Vera!.inbox.filter((m) => m.t === 'reveal')).toHaveLength(3) // all 3 pairs
     // Everybody judged everything → voting ended early, no need to wait 20 s.
     await settle()
     const state = await manager.getState(code)
@@ -175,6 +176,14 @@ describe('game loop (real MongoDB, manual timers)', () => {
     // Votes and wins reach MongoDB.
     await manager.flushDrawings(code)
     expect(await votesCollection(db).countDocuments({ roomCode: code })).toBe(6)
+    // 3 drawings, own excluded → each author judged exactly 1 pair, Vera (voter only) all 3; never their own drawing.
+    const saved = await votesCollection(db).find({ roomCode: code }).toArray()
+    for (const nick of ['Anna', 'Max', 'Kate']) {
+      const mine = saved.filter((v) => v.voterId === people[nick]!.id)
+      expect(mine).toHaveLength(1)
+      expect([mine[0]!.winnerId, mine[0]!.loserId]).not.toContain(people[nick]!.id)
+    }
+    expect(saved.filter((v) => v.voterId === people.Vera!.id)).toHaveLength(3)
     await settle()
     const wins = await drawingsCollection(db).find({ roomCode: code, round: 1 }).toArray()
     expect(wins.reduce((s, d) => s + d.wins, 0)).toBe(6)
