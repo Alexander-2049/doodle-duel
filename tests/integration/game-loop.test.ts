@@ -158,7 +158,9 @@ describe('game loop (real MongoDB, manual timers)', () => {
       for (const m of people[nick]!.inbox.filter((x) => x.t === 'duel') as { duel: Duel | null }[]) {
         if (!m.duel) continue
         const text = JSON.stringify(m.duel)
-        for (const other of Object.values(people)) expect(text).not.toContain(other.id)
+        // Whole-token match: ids here are short ("p4"), and a random pairKey may contain those letters by chance.
+        for (const other of Object.values(people))
+          expect(text).not.toMatch(new RegExp(`(?<![A-Za-z0-9_-])${other.id}(?![A-Za-z0-9_-])`))
       }
     }
     // Everybody judged everything → voting ended early, no need to wait 20 s.
