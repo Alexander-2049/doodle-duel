@@ -29,7 +29,11 @@ projector at 4:3.
 | 5:15–6:15 | Round 3 / podium                                                                   | Slide 3: how it was built and checked: spec → ADRs → 17 steps, 120+ unit/integration and 47 E2E tests, CI, CSP, axe, rehearsal with 40 bots.                                                               |
 | 6:15–7:00 | **Podium** → gallery link                                                          | "The gallery replays every drawing stroke by stroke. Thank you. Questions?"                                                                                                                                |
 
-## Slides (only 4)
+## Slides
+
+The deck is [`presentation.pdf`](presentation.pdf) (5 slides, 4:3). Its source is
+[`slides/index.html`](slides/index.html); rebuild it with `node docs/report/slides/build.mjs`. Slide 5 is the
+closing "Thank you / Questions" slide.
 
 1. **Title.** Doodle Duel: a live multiplayer drawing game · Aleksandrs Ahiļčenoks · Web Programming 2026 · the
    QR code of the deployed site.

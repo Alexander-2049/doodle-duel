@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Doodle Duel: final presentation</title>
+    <!--
+      Source of docs/report/presentation.pdf (build: node docs/report/slides/build.mjs).
+      4:3 slides, like the projector; the app's own fonts and colours (app/assets/scss/_tokens.scss).
+    -->
+    <style>
+      @font-face {
+        font-family: Caveat;
+        src: url('../../../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2') format('woff2');
+        font-weight: 400 700;
+      }
+      @font-face {
+        font-family: Caveat;
+        src: url('../../../node_modules/@fontsource-variable/caveat/files/caveat-latin-ext-wght-normal.woff2')
+          format('woff2');
+        font-weight: 400 700;
+        unicode-range: U+0100-024F;
+      }
+      @font-face {
+        font-family: Nunito;
+        src: url('../../../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+        font-weight: 200 1000;
+      }
+      @font-face {
+        font-family: Nunito;
+        src: url('../../../node_modules/@fontsource-variable/nunito/files/nunito-latin-ext-wght-normal.woff2')
+          format('woff2');
+        font-weight: 200 1000;
+        unicode-range: U+0100-024F;
+      }
+
+      :root {
+        --ink: #22252b;
+        --muted: #5d6068;
+        --paper: #f6f1e7;
+        --surface: #fffdf8;
+        --red: #e5484d;
+        --blue: #3b6fd8;
+        --yellow: #f5c843;
+        --green: #3fa66a;
+        --board: #20302a;
+        --board-text: #f2f0e6;
+        --board-muted: #b8c2b9;
+        --tape: rgb(250 236 180 / 85%);
+      }
+
+      @page {
+        size: 1024px 768px;
+        margin: 0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Nunito, sans-serif;
+        color: var(--ink);
+        background: #888;
+      }
+
+      .slide {
+        position: relative;
+        width: 1024px;
+        height: 768px;
+        padding: 56px 64px;
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+        background-color: var(--paper);
+        background-image:
+          linear-gradient(rgb(59 111 216 / 12%) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(59 111 216 / 12%) 1px, transparent 1px);
+        background-size: 28px 28px;
+      }
+
+      .slide--board {
+        color: var(--board-text);
+        background-color: var(--board);
+        background-image:
+          linear-gradient(rgb(255 255 255 / 5%) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(255 255 255 / 5%) 1px, transparent 1px);
+      }
+
+      h1,
+      h2,
+      .hand {
+        font-family: Caveat, cursive;
+        font-weight: 700;
+      }
+
+      h2 {
+        margin: 0 0 28px;
+        font-size: 56px;
+        line-height: 1;
+      }
+
+      .mark {
+        padding: 0 6px;
+        background: linear-gradient(transparent 55%, rgb(245 200 67 / 65%) 55%);
+      }
+
+      /* On the dark board a highlighter looks muddy: write in yellow chalk instead. */
+      .slide--board .mark {
+        padding: 0;
+        color: var(--yellow);
+        background: none;
+      }
+
+      /* Taped card: the motif of the app (drawings are taped onto the wall). */
+      .card {
+        position: relative;
+        padding: 22px 20px 18px;
+        background: var(--surface);
+        border: 2px solid #2f3138;
+        border-radius: 6px;
+        box-shadow: 4px 5px 0 rgb(40 32 20 / 18%);
+      }
+
+      .card::before {
+        position: absolute;
+        top: -13px;
+        left: 50%;
+        width: 92px;
+        height: 24px;
+        content: '';
+        background: var(--tape);
+        transform: translateX(-50%) rotate(-2deg);
+      }
+
+      .shot {
+        display: block;
+        width: 100%;
+        border: 2px solid #2f3138;
+        border-radius: 4px;
+      }
+
+      .foot {
+        position: absolute;
+        right: 64px;
+        bottom: 26px;
+        left: 64px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .slide--board .foot {
+        color: var(--board-muted);
+      }
+
+      /* 1 · Title */
+      .title {
+        display: grid;
+        grid-template-columns: 1fr 1.05fr;
+        gap: 40px;
+        align-items: center;
+        height: 100%;
+      }
+
+      .title h1 {
+        margin: 0;
+        font-size: 104px;
+        line-height: 0.95;
+      }
+
+      .title h1 .x {
+        color: var(--red);
+      }
+
+      .title h1 .duel {
+        color: #8ab4ff;
+      }
+
+      .title .lead {
+        margin: 22px 0 30px;
+        font-size: 25px;
+        line-height: 1.35;
+      }
+
+      .title .who {
+        font-size: 18px;
+        line-height: 1.5;
+        color: var(--board-muted);
+      }
+
+      .title .who strong {
+        color: var(--board-text);
+      }
+
+      .title .cta {
+        display: inline-block;
+        margin-top: 30px;
+        padding: 6px 18px;
+        font-size: 34px;
+        color: var(--ink);
+        background: var(--yellow);
+        border-radius: 6px;
+        transform: rotate(-2deg);
+      }
+
+      .title .card {
+        padding: 14px;
+        transform: rotate(1.5deg);
+      }
+
+      /* 2 · Architecture */
+      .arch {
+        display: grid;
+        grid-template-columns: 210px 1fr;
+        gap: 26px;
+        align-items: stretch;
+      }
+
+      .clients {
+        display: grid;
+        gap: 22px;
+        align-content: center;
+      }
+
+      .client {
+        text-align: center;
+      }
+
+      .client .icon {
+        font-size: 44px;
+      }
+
+      .client b {
+        display: block;
+        font-size: 19px;
+      }
+
+      .client span {
+        font-size: 15px;
+        color: var(--muted);
+      }
+
+      .server {
+        display: grid;
+        gap: 14px;
+        padding: 26px 22px 20px;
+      }
+
+      .server > .label {
+        margin: 0 0 2px;
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .lanes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+
+      .box {
+        padding: 10px 12px;
+        font-size: 16px;
+        line-height: 1.3;
+        border: 2px dashed #2f3138;
+        border-radius: 6px;
+      }
+
+      .box b {
+        display: block;
+        font-size: 18px;
+      }
+
+      .box--ws {
+        background: rgb(245 200 67 / 35%);
+      }
+
+      .down {
+        font-family: Caveat, cursive;
+        font-size: 26px;
+        line-height: 1;
+        text-align: center;
+      }
+
+      .db {
+        padding: 12px 16px;
+        font-size: 17px;
+        color: #fff;
+        background: var(--green);
+        border-radius: 6px;
+      }
+
+      .db b {
+        font-size: 19px;
+      }
+
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 26px;
+      }
+
+      .pill {
+        padding: 5px 14px;
+        font-size: 17px;
+        font-weight: 700;
+        background: var(--surface);
+        border: 2px solid #2f3138;
+        border-radius: 999px;
+      }
+
+      .note {
+        position: absolute;
+        top: 34px;
+        right: 48px;
+        width: 236px;
+        padding: 12px 16px;
+        font-family: Caveat, cursive;
+        font-size: 26px;
+        line-height: 1.1;
+        background: #fff6c8;
+        border: 2px solid #2f3138;
+        transform: rotate(-2.5deg);
+        box-shadow: 4px 5px 0 rgb(40 32 20 / 18%);
+      }
+
+      /* 3 · Requirements */
+      .grid3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 52px 26px;
+        margin-top: 30px;
+      }
+
+      .grid3 .card {
+        min-height: 230px;
+      }
+
+      .req .tick {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        font-size: 30px;
+        color: var(--green);
+      }
+
+      .req .k {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .req .v {
+        margin: 4px 0 8px;
+        font-family: Caveat, cursive;
+        font-size: 36px;
+        font-weight: 700;
+        line-height: 1;
+      }
+
+      .req p {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.35;
+      }
+
+      .req:nth-child(odd) {
+        transform: rotate(-0.8deg);
+      }
+
+      .req:nth-child(even) {
+        transform: rotate(0.7deg);
+      }
+
+      /* 4 · How it was made */
+      .loop {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin: 6px 0 44px;
+        font-size: 19px;
+      }
+
+      .loop .step {
+        padding: 6px 14px;
+        font-weight: 700;
+        background: var(--surface);
+        border: 2px solid #2f3138;
+        border-radius: 6px;
+      }
+
+      .loop .arrow {
+        font-family: Caveat, cursive;
+        font-size: 30px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 44px 26px;
+      }
+
+      .stat {
+        text-align: left;
+      }
+
+      .stat .n {
+        font-family: Caveat, cursive;
+        font-size: 74px;
+        font-weight: 700;
+        line-height: 0.9;
+      }
+
+      .stat .n.red {
+        color: var(--red);
+      }
+
+      .stat .n.blue {
+        color: var(--blue);
+      }
+
+      .stat .n.green {
+        color: var(--green);
+      }
+
+      .stat .l {
+        margin-top: 6px;
+        font-size: 17px;
+        line-height: 1.3;
+      }
+
+      .agent {
+        margin-top: 48px;
+        padding: 14px 18px;
+        font-size: 17px;
+        line-height: 1.4;
+        background: rgb(245 200 67 / 30%);
+        border: 2px dashed #2f3138;
+        border-radius: 6px;
+      }
+
+      /* 5 · Closing */
+      .close {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 44px;
+        align-items: center;
+        height: 100%;
+      }
+
+      .close h1 {
+        margin: 0 0 18px;
+        font-size: 96px;
+        line-height: 0.95;
+      }
+
+      .close p {
+        margin: 0 0 14px;
+        font-size: 21px;
+        line-height: 1.4;
+      }
+
+      .close .links {
+        margin-top: 26px;
+        font-size: 18px;
+        line-height: 1.6;
+        color: var(--board-muted);
+      }
+
+      .close .links b {
+        color: var(--board-text);
+      }
+
+      .close .card {
+        padding: 14px;
+        transform: rotate(-1.5deg);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 1 · Title -->
+    <section class="slide slide--board" id="s1">
+      <div class="title">
+        <div>
+          <h1>Doodle<span class="x">×</span><br /><span class="duel">Duel</span></h1>
+          <p class="lead">A live drawing game for <span class="mark">one big screen</span> and many phones. It runs by itself.</p>
+          <p class="who">
+            <strong>Aleksandrs Ahiļčenoks</strong><br />
+            Web Programming · Final project · TSI 2026
+          </p>
+          <span class="cta hand">Take out your phones →</span>
+        </div>
+        <div class="card"><img class="shot" src="../../../changes/assets/17-02-rehearsal-drawing-40.png" alt="The projector during a round: 26 drawings on the live wall" /></div>
+      </div>
+    </section>
+
+    <!-- 2 · Architecture -->
+    <section class="slide" id="s2">
+      <h2>One Node process, <span class="mark">three ways in</span></h2>
+      <div class="arch">
+        <div class="clients">
+          <div class="client"><div class="icon">📽️</div><b>Projector</b><span>host screen, live wall, HUD</span></div>
+          <div class="down">⇄</div>
+          <div class="client"><div class="icon">📱</div><b>Phones</b><span>draw, vote, watch</span></div>
+        </div>
+        <div class="card server">
+          <p class="label">Nuxt 4 · Nitro server</p>
+          <div class="lanes">
+            <div class="box"><b>SSR pages</b>Vue 3, complete first frame</div>
+            <div class="box"><b>REST /api/*</b>rooms, gallery, accounts, packs · OpenAPI 3.1</div>
+            <div class="box box--ws"><b>WebSocket /_ws</b>strokes, votes, timers, snapshot on reconnect</div>
+          </div>
+          <div class="down">↓</div>
+          <div class="box">
+            <b>RoomManager + game modes</b>live rooms in memory, one queue per room · rules in pure, tested domain code
+          </div>
+          <div class="down">↓</div>
+          <div class="db"><b>MongoDB Atlas</b> · rooms, drawings, votes, users, packs · TTL 30&nbsp;days</div>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill">TypeScript strict</span><span class="pill">Zod contracts, shared</span><span class="pill">SCSS + PostCSS</span><span class="pill">Playwright · Vitest</span>
+      </div>
+      <div class="note">A stroke is a few numbers, not a picture. Watch “WS in/s” on the HUD!</div>
+      <div class="foot"><span>Doodle Duel · architecture</span><span>2 / 5</span></div>
+    </section>
+
+    <!-- 3 · Course requirements -->
+    <section class="slide" id="s3">
+      <h2>Course requirements: <span class="mark">all met</span></h2>
+      <div class="grid3">
+        <div class="card req"><span class="tick">✓</span><div class="k">Framework</div><div class="v">Nuxt 4</div><p>Vue 3 server rendering + Nitro server for REST and WebSocket.</p></div>
+        <div class="card req"><span class="tick">✓</span><div class="k">Dynamic elements</div><div class="v">12 (≥ 5)</div><p>Canvas, live wall, pencil timer, duels, leaderboard choreography, tech HUD, gallery replay…</p></div>
+        <div class="card req"><span class="tick">✓</span><div class="k">Stylesheets</div><div class="v">SCSS + PostCSS</div><p>Tokens, functions, mixins; preset-env, Autoprefixer, cssnano.</p></div>
+        <div class="card req"><span class="tick">✓</span><div class="k">Database</div><div class="v">MongoDB</div><p>NoSQL (bonus): unique and TTL indexes, aggregation pipelines.</p></div>
+        <div class="card req"><span class="tick">✓</span><div class="k">RESTful API</div><div class="v">25 operations</div><p>Proper status codes, validation, rate limits; OpenAPI 3.1 from the same schemas.</p></div>
+        <div class="card req"><span class="tick">✓</span><div class="k">Best practices</div><div class="v">Tested &amp; safe</div><p>4 test levels in CI, CSP with nonces, axe accessibility checks, 12 ADRs.</p></div>
+      </div>
+      <div class="foot"><span>Doodle Duel · requirements</span><span>3 / 5</span></div>
+    </section>
+
+    <!-- 4 · How it was made -->
+    <section class="slide" id="s4">
+      <h2>How it was <span class="mark">made and checked</span></h2>
+      <div class="loop">
+        <span class="step">spec</span><span class="arrow">→</span><span class="step">ADRs</span><span class="arrow">→</span>
+        <span class="step">plan</span><span class="arrow">→</span><span class="step">code</span><span class="arrow">→</span>
+        <span class="step">verify</span><span class="arrow">→</span><span class="step">document</span><span class="arrow">→</span><span class="step">commit</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n red">17</div><div class="l">documented steps, each with tests and screenshots</div></div>
+        <div class="stat"><div class="n blue">122</div><div class="l">unit, property and integration tests (real MongoDB)</div></div>
+        <div class="stat"><div class="n green">47</div><div class="l">end-to-end tests: phones + projector in every format</div></div>
+        <div class="stat"><div class="n blue">40</div><div class="l">bots from one IP in the production rehearsal, ~100 MB</div></div>
+        <div class="stat"><div class="n green">0</div><div class="l">accessibility violations (axe, WCAG 2.1 AA)</div></div>
+        <div class="stat"><div class="n red">12</div><div class="l">architecture decision records</div></div>
+      </div>
+      <div class="agent">
+        Built with an <b>AI coding agent</b> under explicit rules (AGENTS.md): verify every step on phone and projector,
+        never weaken a test to pass CI, no secrets in the repo, no deploy without the author's approval.
+      </div>
+      <div class="foot"><span>Doodle Duel · process</span><span>4 / 5</span></div>
+    </section>
+
+    <!-- 5 · Closing -->
+    <section class="slide slide--board" id="s5">
+      <div class="close">
+        <div>
+          <h1>Thank you!</h1>
+          <p>Every drawing of today's game is in the gallery, <span class="mark">replayed stroke by stroke</span>.</p>
+          <p class="hand" style="font-size: 40px">Questions?</p>
+          <div class="links">
+            <b>Code:</b> github.com/Alexander-2049/doodle-duel<br />
+            <b>Docs:</b> spec, architecture, ADRs, step log in the repo
+          </div>
+        </div>
+        <div class="card"><img class="shot" src="../../../changes/assets/07-11-host-final-podium.png" alt="The final podium on the projector" /></div>
+      </div>
+    </section>
+  </body>
+</html>
