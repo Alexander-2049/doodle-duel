@@ -60,6 +60,23 @@ describe('drawing domain', () => {
     expect(applyDrawOp(long, add('a', 64))).toEqual({ ok: false, error: 'stroke_too_long' })
   })
 
+  it('fills: one point each, never extended, limited per drawing, undone like a stroke', () => {
+    const fill = (id: string, n = 1) => ({ ...add(id, n), kind: 'fill' }) as DrawOp
+    let d = apply(emptyDrawing('p', 1), add('a', 5), fill('f1'))
+    expect(d.strokes.at(-1)).toMatchObject({ id: 'f1', kind: 'fill', points: [[expect.any(Number), 0.5, 0]] })
+    expect(isBlank(apply(emptyDrawing('p', 1), fill('only')))).toBe(false) // a fill is ink
+    expect(applyDrawOp(d, fill('f1'))).toEqual({ ok: false, error: 'bad_fill' }) // a fill cannot be extended
+    expect(applyDrawOp(d, { ...add('f1', 1) } as DrawOp)).toEqual({ ok: false, error: 'stroke_changed' }) // line ≠ fill
+    expect(applyDrawOp(d, fill('f2', 2))).toEqual({ ok: false, error: 'bad_fill' })
+    d = apply(d, { op: 'undo' })
+    expect(d.strokes.map((s) => s.id)).toEqual(['a'])
+
+    let many = emptyDrawing('p', 1)
+    for (let i = 0; i < DRAWING_LIMITS.fills; i++) many = apply(many, fill(`f${i}`))
+    expect(applyDrawOp(many, fill('one-more'))).toEqual({ ok: false, error: 'too_many_fills' })
+    expect(DrawOpSchema.safeParse({ ...fill('x'), kind: 'spray' }).success).toBe(false)
+  })
+
   it('blank = no ink: eraser-only drawings are blank', () => {
     expect(isBlank(emptyDrawing('p', 1))).toBe(true)
     expect(isBlank(apply(emptyDrawing('p', 1), { ...add('e', 3), color: 'eraser' } as DrawOp))).toBe(true)

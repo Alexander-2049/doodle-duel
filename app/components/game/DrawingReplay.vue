@@ -42,6 +42,15 @@ function paint() {
   const scale = total / props.durationMs
   const drawn = props.strokes.map(() => 0)
   clearCanvas(ctx, size)
+  // Finished strokes are painted once onto an offscreen copy ("base"); a frame is the base plus the stroke that is
+  // still growing. Strokes finish in order, and a bucket fill (a full flood fill) then runs once, not every frame.
+  const base = document.createElement('canvas')
+  base.width = canvas.value.width
+  base.height = canvas.value.height
+  const baseCtx = base.getContext('2d')!
+  baseCtx.setTransform(ctx.getTransform())
+  clearCanvas(baseCtx, size)
+  let baseDone = 0
   const started = performance.now()
   const tick = (nowMs: number) => {
     const t = (nowMs - started) * scale
@@ -56,15 +65,18 @@ function paint() {
     // Repaint the whole frame: a half-drawn stroke ends in a straight tail that turns into a curve once more
     // points arrive, so painting only the new part would leave the old tails behind.
     if (grew) {
-      clearCanvas(ctx!, size)
-      props.strokes.forEach((s, i) => {
-        if (drawn[i]! > 0)
-          drawStroke(
-            ctx!,
-            drawn[i] === s.points.length ? s : { ...s, points: s.points.slice(0, drawn[i]) },
-            size,
-          )
-      })
+      while (baseDone < props.strokes.length && drawn[baseDone] === props.strokes[baseDone]!.points.length) {
+        drawStroke(baseCtx, props.strokes[baseDone]!, size)
+        baseDone++
+      }
+      const transform = ctx!.getTransform()
+      ctx!.setTransform(1, 0, 0, 1, 0, 0)
+      ctx!.drawImage(base, 0, 0)
+      ctx!.setTransform(transform)
+      for (let i = baseDone; i < props.strokes.length; i++) {
+        const s = props.strokes[i]!
+        if (drawn[i]! > 0) drawStroke(ctx!, { ...s, points: s.points.slice(0, drawn[i]) }, size)
+      }
     }
     if (t < total) frame = requestAnimationFrame(tick)
     else emit('done')

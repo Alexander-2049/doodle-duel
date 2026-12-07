@@ -154,6 +154,11 @@ const lv: Translation<typeof en> = {
     switchRole: 'Mainīt lomu',
   },
   draw: {
+    tool: 'Rīks',
+    pen: 'Zīmulis',
+    fill: 'Aizpildīt',
+    redo: 'Atcelt atsaukšanu',
+    sizeNow: 'Otas izmērs: {size}',
     canvas: plural({
       zero: 'Tavs zīmējums, {n} vilcienu',
       one: 'Tavs zīmējums, {n} vilciens',
@@ -442,6 +447,8 @@ const lv: Translation<typeof en> = {
     already_started: 'Spēle jau ir sākusies.',
     time_is_up: 'Šīs kārtas laiks ir beidzies!',
     too_many_strokes: 'Daudz vilcienu! Atsauc dažus, lai zīmētu tālāk.',
+    too_many_fills: 'Daudz aizpildījumu! Atsauc dažus, lai aizpildītu vēl.',
+    bad_fill: 'Aizpildīšana ir viens pieskāriens.',
     stroke_too_long: 'Vilciens ir par garu, pacel zīmuli un turpini.',
     drawing_too_big: 'Tavs zīmējums ir pilns, atsauc dažus vilcienus.',
     stroke_changed: 'Šo vilcienu nevar mainīt.',

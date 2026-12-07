@@ -51,15 +51,21 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
 
   // Second stroke with another colour and brush, then undo it.
   await anna.page.getByRole('radio', { name: 'blue' }).click()
+  // Brush sizes pop up from one button (step 13).
+  await anna.page.getByTestId('brush-size').click()
   await anna.page.getByRole('radio', { name: 'huge brush' }).click()
+  await expect(anna.page.getByRole('radio', { name: 'huge brush' })).toBeHidden() // a pick closes the pop-up
+  await expect(anna.page.getByTestId('brush-size')).toHaveAccessibleName('Brush size: huge brush')
   // Regression (step 06): the focus ring is drawn only for keyboard focus, never permanently.
   const outline = (name: string) =>
     anna.page.getByRole('radio', { name }).evaluate((el) => getComputedStyle(el).outlineStyle)
-  expect(await outline('thin brush')).toBe('none')
-  await anna.page.getByRole('radio', { name: 'thin brush' }).focus()
+  await anna.page.getByRole('radio', { name: 'Fill' }).click()
+  expect(await outline('Fill')).toBe('none')
+  await anna.page.getByRole('radio', { name: 'Fill' }).focus()
   await anna.page.keyboard.press('Shift+Tab')
   await anna.page.keyboard.press('Tab')
-  expect(await outline('thin brush')).toBe('dashed')
+  expect(await outline('Fill')).toBe('dashed')
+  await anna.page.getByRole('radio', { name: 'Pencil' }).click()
   await scribble(anna.page, [0.2, 0.7], [0.8, 0.8])
   await expect(annaTile).toHaveAttribute('aria-label', 'A drawing: 2 strokes')
   const withTwo = await ink(annaThumb)

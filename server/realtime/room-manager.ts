@@ -647,6 +647,8 @@ export class RoomManager {
         stroke_too_long: 'That stroke is too long, lift the pencil and continue.',
         drawing_too_big: 'Your drawing is full, undo some strokes.',
         stroke_changed: 'This stroke cannot be changed.',
+        too_many_fills: 'That is a lot of fills! Undo some to fill again.',
+        bad_fill: 'A fill is a single tap.',
       } as const
       throw new RoomError(r.error, 422, messages[r.error])
     }

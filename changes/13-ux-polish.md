@@ -104,3 +104,58 @@ Each part is committed separately and documented here as it lands.
 | Back during a round: asks first           | After a vote: the stamp, no names         |
 | ----------------------------------------- | ----------------------------------------- |
 | ![](assets/13-07-phone-leave-confirm.png) | ![](assets/13-08-phone-vote-no-names.png) |
+
+## 13g · Keyboard shortcuts, redo, bucket fill
+
+### What was asked
+
+Ctrl+Z and similar shortcuts did nothing, and pencils of different thickness were the only tool: no fill.
+
+### Changes
+
+- **New toolbar row** (`DrawCanvas.vue`). It keeps one row of 44 px targets, so nothing below moves:
+  - a **brush size** button that opens the four sizes over the canvas (a pop-up, no layout change);
+  - **pencil ✏️ / fill 🪣 / eraser 🧽** as one radio group;
+  - **undo ↶**, the new **redo ↷**, and clear.
+  - Picking a colour while the eraser is on switches back to the pencil.
+- **Shortcuts**, matched by the physical key (`e.code`), so they work on Latvian and Russian layouts too. Every shortcut has a visible button and is listed in `aria-keyshortcuts`. They are ignored while typing in a field.
+
+  | Keys                   | Action                 |
+  | ---------------------- | ---------------------- |
+  | Ctrl/⌘+Z               | undo                   |
+  | Ctrl/⌘+Shift+Z, Ctrl+Y | redo                   |
+  | B / F / E              | pencil / fill / eraser |
+  | `[` / `]`              | smaller / bigger brush |
+  | Esc                    | close the size pop-up  |
+
+- **Redo** works on the client only. Undone strokes go to a stack and are sent again as ordinary `add` ops, so the server needs nothing new. A new stroke, fill or clear forgets the stack, as in any editor.
+- **Bucket fill** is an operation, not pixels (ADR-0006 amendment):
+  - a fill is a stroke `{ kind: 'fill' }` with one point;
+  - every screen floods its own canvas at its own resolution (`app/utils/flood-fill.ts`: scanline, colour tolerance, plus one pixel to cover anti-aliased edges);
+  - the server allows one point per fill and at most 30 fills per drawing (`too_many_fills` / `bad_fill`, messages in en/lv/ru).
+- **Replay** (duel cards, gallery) paints finished strokes once onto an offscreen copy, so a fill is computed once and not on every animation frame.
+- A stroke now always ends at the point where the finger lifted (`pointerup` position), so a shape closed by hand stays closed for the fill.
+
+### Tests
+
+- `tests/unit/flood-fill.test.ts` uses synthetic bitmaps:
+  - a closed shape fills exactly its inside;
+  - an open shape leaks;
+  - an anti-aliased edge is covered;
+  - filling with the same colour, or outside the bitmap, changes nothing;
+  - property: on a blank bitmap every start point fills everything.
+- `tests/unit/drawing.test.ts` checks the fill rules: one point, no extending, a line cannot continue a fill, the limit of 30, undo, and the schema rejecting an unknown `kind`.
+- New `tests/e2e/tools.spec.ts`:
+  - draw a square, fill it red, and read the **pixels**: red inside and paper outside on the phone, the same on the projector tile;
+  - Ctrl+Z / Ctrl+Shift+Z and the Redo button, synced to the projector;
+  - tool keys pressed with a Russian layout (key `у`, code `KeyE`) select the eraser;
+  - `]` makes the brush bigger;
+  - a new stroke disables Redo;
+  - the voter's duel replay shows the fill.
+- First runs of that test failed sometimes under load. The saved canvas image showed why: the mouse moves started while the canvas was still in its entry animation, so the square stayed open and the fill leaked. The test now waits until the canvas box is stable. It passed 16/16 runs with 4 workers.
+- `drawing.spec.ts` uses the size pop-up. The focus-ring regression check from step 06 now runs on the Fill button.
+- `fit` and `layout-shift` still pass with the new row on all phone sizes. Full E2E passed 41/41 three runs in a row.
+
+| Fill on the phone (house: 4 taps) | Brush sizes pop up over the canvas      | Projector: same fills, own resolution |
+| --------------------------------- | --------------------------------------- | ------------------------------------- |
+| ![](assets/13-09-phone-fill.png)  | ![](assets/13-10-phone-brush-sizes.png) | ![](assets/13-11-host-wall-fills.png) |

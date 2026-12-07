@@ -14,10 +14,28 @@ function setPen(ctx: CanvasRenderingContext2D, stroke: Stroke, size: number) {
 
 const mid = (a: Point, b: Point): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 
+/**
+ * A bucket fill on what the canvas shows now, at the canvas' own pixel resolution (device pixels, so the result is as
+ * sharp as the lines). Strokes are drawn in order, so a fill sees exactly the lines drawn before it.
+ */
+function drawFill(ctx: CanvasRenderingContext2D, stroke: Stroke): void {
+  const p = stroke.points[0]
+  if (!p) return
+  const { width, height } = ctx.canvas
+  const image = ctx.getImageData(0, 0, width, height)
+  const rgb = hexToRgb(stroke.color === ERASER ? PAPER_COLOR : stroke.color)
+  if (floodFill(image.data, width, height, p[0] * width, p[1] * height, rgb) > 0)
+    ctx.putImageData(image, 0, 0)
+}
+
 /** Draws the points of `stroke` from index `from` (inclusive) onwards. Use from = 0 for a full stroke. */
 export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke, size: number, from = 0): void {
   const pts = stroke.points
   if (pts.length === 0) return
+  if (stroke.kind === 'fill') {
+    if (from === 0) drawFill(ctx, stroke)
+    return
+  }
   setPen(ctx, stroke, size)
   if (pts.length === 1) {
     const [x, y] = pts[0]!
@@ -55,7 +73,14 @@ export function applyOpTo(strokes: Stroke[], op: DrawOp): void {
   else {
     const last = strokes.at(-1)
     if (last && last.id === op.id) last.points.push(...op.points)
-    else strokes.push({ id: op.id, color: op.color, width: op.width, points: [...op.points] })
+    else
+      strokes.push({
+        id: op.id,
+        ...(op.kind === 'fill' ? { kind: 'fill' as const } : {}),
+        color: op.color,
+        width: op.width,
+        points: [...op.points],
+      })
   }
 }
 

@@ -8,7 +8,13 @@ export interface Drawing {
   pointCount: number
 }
 
-export type DrawError = 'too_many_strokes' | 'stroke_too_long' | 'drawing_too_big' | 'stroke_changed'
+export type DrawError =
+  | 'too_many_strokes'
+  | 'too_many_fills'
+  | 'stroke_too_long'
+  | 'drawing_too_big'
+  | 'stroke_changed'
+  | 'bad_fill'
 
 export function emptyDrawing(participantId: string, round: number): Drawing {
   return { participantId, round, strokes: [], pointCount: 0 }
@@ -37,9 +43,12 @@ export function applyDrawOp(
       if (drawing.pointCount + op.points.length > DRAWING_LIMITS.totalPoints)
         return { ok: false, error: 'drawing_too_big' }
       const last = drawing.strokes.at(-1)
-      // Appending is only allowed to the stroke being drawn (the last one).
+      const kind = op.kind ?? 'line'
+      // Appending is only allowed to the stroke being drawn (the last one), and never to a fill (a single point).
       if (last && last.id === op.id) {
-        if (last.color !== op.color || last.width !== op.width) return { ok: false, error: 'stroke_changed' }
+        if (last.color !== op.color || last.width !== op.width || (last.kind ?? 'line') !== kind)
+          return { ok: false, error: 'stroke_changed' }
+        if (kind === 'fill') return { ok: false, error: 'bad_fill' }
         if (last.points.length + op.points.length > DRAWING_LIMITS.pointsPerStroke) {
           return { ok: false, error: 'stroke_too_long' }
         }
@@ -55,7 +64,15 @@ export function applyDrawOp(
       }
       if (drawing.strokes.some((s) => s.id === op.id)) return { ok: false, error: 'stroke_changed' }
       if (drawing.strokes.length >= DRAWING_LIMITS.strokes) return { ok: false, error: 'too_many_strokes' }
-      const stroke: Stroke = { id: op.id, color: op.color, width: op.width, points: op.points }
+      if (kind === 'fill') {
+        if (op.points.length !== 1) return { ok: false, error: 'bad_fill' }
+        if (drawing.strokes.filter((s) => s.kind === 'fill').length >= DRAWING_LIMITS.fills)
+          return { ok: false, error: 'too_many_fills' }
+      }
+      const stroke: Stroke =
+        kind === 'fill'
+          ? { id: op.id, kind, color: op.color, width: op.width, points: op.points }
+          : { id: op.id, color: op.color, width: op.width, points: op.points }
       return {
         ok: true,
         drawing: {

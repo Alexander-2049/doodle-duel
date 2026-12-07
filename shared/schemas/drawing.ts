@@ -28,6 +28,8 @@ export const DRAWING_LIMITS = {
   pointsPerBatch: 64,
   pointsPerStroke: 1500,
   strokes: 300,
+  /** Bucket fills per drawing: each one is a full flood fill on every screen that shows the drawing. */
+  fills: 30,
   totalPoints: 15_000,
   /** Accept strokes this long after the timer ended (network latency). */
   lateGraceMs: 1500,
@@ -40,8 +42,17 @@ export type Point = z.infer<typeof PointSchema>
 
 export const StrokeIdSchema = z.string().regex(/^[a-z0-9]{1,12}$/)
 
+/**
+ * A stroke is a line (the default) or a bucket fill (step 13): one point, the area around it is flooded with `color`
+ * when the drawing is rendered. Fills are kept as operations, not pixels, so they render at any resolution and undo
+ * like any stroke.
+ */
+export const StrokeKindSchema = z.enum(['line', 'fill'])
+export type StrokeKind = z.infer<typeof StrokeKindSchema>
+
 export const StrokeSchema = z.object({
   id: StrokeIdSchema,
+  kind: StrokeKindSchema.optional(),
   color: z.union([z.enum(PALETTE), z.literal(ERASER)]),
   width: z.literal(BRUSH_SIZES),
   points: z.array(PointSchema),
@@ -53,6 +64,7 @@ export const DrawOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('add'),
     id: StrokeIdSchema,
+    kind: StrokeKindSchema.optional(),
     color: StrokeSchema.shape.color,
     width: StrokeSchema.shape.width,
     points: z.array(PointSchema).min(1).max(DRAWING_LIMITS.pointsPerBatch),
