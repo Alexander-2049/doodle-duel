@@ -1,0 +1,38 @@
+# Render Blueprint (ADR-0004): one free web service running the Nuxt/Nitro Node server (REST + WebSocket).
+# Create it with Render → New → Blueprint → this repository. Secrets are entered in the Render dashboard
+# (`sync: false`), never committed. See README → "Deployment & services".
+services:
+  - type: web
+    name: doodle-duel
+    runtime: node
+    plan: free
+    region: frankfurt # closest to Riga
+    branch: main
+    # Deploy only commits whose GitHub checks (CI: lint, types, tests, E2E) passed.
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci && npm run build
+    startCommand: node .output/server/index.mjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      # mongodb-memory-server is a dev/test tool: do not download a mongod binary during the build.
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: '1'
+      # MongoDB Atlas M0 connection string (mongodb+srv://…); entered in the dashboard.
+      - key: NUXT_MONGO_URI
+        sync: false
+      - key: NUXT_MONGO_DB_NAME
+        value: doodle-duel
+      # Seals the account session cookie; Render generates a random value once.
+      - key: NUXT_APP_SECRET
+        generateValue: true
+      - key: NUXT_SESSION_COOKIE_SECURE
+        value: 'true'
+      # Address shown on the projector, e.g. https://doodle-duel.onrender.com (set after the first deploy).
+      - key: NUXT_SITE_URL
+        sync: false
+      # A lecture hall on one Wi-Fi is one public IP (NAT) for 40+ phones: every per-IP limit × 8
+      # (e.g. joins 20 → 160 per minute, avatar photos 10 → 80 per 10 minutes).
+      - key: NUXT_RATE_LIMIT_SCALE
+        value: '8'

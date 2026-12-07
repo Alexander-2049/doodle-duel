@@ -5,7 +5,7 @@
  *
  *   node scripts/bots.mjs --code ABCDE [--url http://localhost:3000] [--count 30] [--voters 0.25] [--spectators 0.1]
  *
- * From one machine all bots share one IP: start the server with NUXT_JOIN_RATE_LIMIT=200 (or more).
+ * From one machine all bots share one IP: start the server with NUXT_RATE_LIMIT_SCALE=8 (or NUXT_JOIN_RATE_LIMIT=200).
  * Stop with Ctrl+C; the bots close their sockets and the room marks them offline.
  */
 import { parseArgs } from 'node:util'

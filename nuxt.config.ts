@@ -58,6 +58,8 @@ export default defineNuxtConfig({
     joinRateLimit: 20,
     // Games created per minute from one IP (NUXT_CREATE_RATE_LIMIT). The E2E suite creates many from localhost.
     createRateLimit: 10,
+    // Multiplies every per-IP rate limit (NUXT_RATE_LIMIT_SCALE). A venue Wi-Fi is one IP for the whole room.
+    rateLimitScale: 1,
     // Public address shown on the projector (NUXT_SITE_URL), e.g. https://doodle-duel.onrender.com.
     // Empty: the address the host screen was opened with, or the LAN IP instead of localhost.
     siteUrl: '',
