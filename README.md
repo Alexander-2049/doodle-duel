@@ -4,7 +4,8 @@
 
 The host opens the game on a big screen and shares a room code or QR. Everyone joins from their phones,
 draws on the given theme, and votes in head‑to‑head duels. The server runs the rounds automatically
-(draw → vote → results → next theme), so the game plays on its own while the presenter talks. A live
+(draw → vote → results → next theme), so the game plays on its own while the presenter talks. A second mode,
+**telephone**, passes drawings and guesses along chains of players (draw → guess → draw …) and reveals them at the end. A live
 **tech HUD** on the projector shows online users, WebSocket messages/s, MongoDB writes/s and latency.
 
 Final project for the **Web Programming** course (TSI, 7th semester).

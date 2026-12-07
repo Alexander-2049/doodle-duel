@@ -8,6 +8,8 @@ const props = defineProps<{
   participants: PublicParticipant[]
   /** Gallery of this game (the QR for the phones is in the side panel of the host screen). */
   galleryUrl?: string | null
+  /** Telephone: the score is likes received. */
+  likes?: boolean
 }>()
 const galleryPath = computed(() => (props.galleryUrl ? new URL(props.galleryUrl).pathname : null))
 
@@ -60,7 +62,7 @@ const { t } = useI18n()
         :class="`is-${p.place}`"
         :style="{ '--slot': p.slot }"
         :aria-label="
-          t('board.row', {
+          t(likes ? 'tel.row' : 'board.row', {
             place: p.place,
             name: byId.get(p.row.participantId)?.nickname ?? '?',
             n: p.row.score,
@@ -77,7 +79,7 @@ const { t } = useI18n()
         <span class="final__name hand">{{ byId.get(p.row.participantId)?.nickname }}</span>
         <span class="final__block">
           <span class="final__place">{{ p.place }}</span>
-          <span class="final__score">{{ p.row.score }}</span>
+          <span class="final__score">{{ likes ? `❤️ ${p.row.score}` : p.row.score }}</span>
         </span>
       </li>
     </ol>

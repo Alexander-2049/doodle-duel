@@ -52,12 +52,14 @@ export interface ModeHost {
   broadcast(room: ModeRoom, message: ServerMessage, to?: (who: Who) => boolean): void
   /** Sends to every open socket of one participant. */
   sendTo(room: ModeRoom, participantId: string, message: ServerMessage): void
+  /** Changes the room state through the room's mutation queue (persisted and broadcast like any change). */
+  update(code: string, fn: (state: RoomState) => RoomState): Promise<void>
   /** Ends the phase `from` of `round` (ignored when the room has moved on meanwhile). */
   advance(code: string, from: RoomState['status'], round: number, reason: AdvanceReason): Promise<void>
 }
 
 /** Mode-specific parts of a snapshot. */
-export type ModeSnapshot = Pick<Snapshot, 'duel' | 'votes'>
+export type ModeSnapshot = Pick<Snapshot, 'duel' | 'votes' | 'task' | 'chain' | 'submitted'>
 
 export class RoomError extends Error {
   constructor(
@@ -76,6 +78,8 @@ export interface GameMode {
   advance(state: RoomState, reason: AdvanceReason): Promise<RoomState>
   /** A new phase began: send everybody their personal part (a duel, a task …). */
   phaseEntered(): void
+  /** Any committed change of the room state (after the shared broadcasts). */
+  afterChange?(previous: RoomState): void
   /** Participants changed (joined, left, switched role) while a phase runs. */
   participantsChanged(changedId?: string): void
   snapshot(who: Who): ModeSnapshot

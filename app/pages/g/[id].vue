@@ -23,6 +23,16 @@ const { data: drawings, status: loadStatus } = await useFetch<GalleryDrawing[]>(
   { query: { round, author }, default: () => [] },
 )
 
+// Telephone games: the chains, with every drawing of the game (filters do not apply to chains). Fetched with the
+// page (also on the server), so the chains render complete in the first frame.
+const { data: allDrawings } = await useFetch<GalleryDrawing[]>(() => `/api/games/${id.value}/drawings`, {
+  default: () => [],
+  immediate: !!game.value?.chains.length,
+  key: `chains-${id.value}`,
+})
+const drawingAt = (step: number, authorId: string) =>
+  allDrawings.value.find((d) => d.round === step && d.participantId === authorId)
+
 function setFilter(next: { round?: number; author?: string }) {
   const merged: Record<string, unknown> = { ...route.query, ...next }
   const query = Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== undefined)) as Record<
@@ -118,7 +128,7 @@ async function toggleHidden(d: GalleryDrawing) {
           <span class="hand">{{ t('gallery.closest') }}</span>
           <button
             type="button"
-            class="gallery__link"
+            class="gallery__step"
             @click="setFilter({ round: game.stats.closestDuel.round, author: undefined })"
           >
             {{
@@ -154,7 +164,7 @@ async function toggleHidden(d: GalleryDrawing) {
                 <td>
                   <button
                     type="button"
-                    class="gallery__link"
+                    class="gallery__step"
                     :aria-pressed="round === r.round"
                     @click="setFilter({ round: round === r.round ? undefined : r.round })"
                   >
@@ -202,7 +212,12 @@ async function toggleHidden(d: GalleryDrawing) {
       </div>
 
       <nav class="gallery__filters" :aria-label="t('gallery.filters')">
-        <div class="gallery__chips" role="group" :aria-label="t('gallery.filterRound')">
+        <div
+          v-if="game.rounds.length"
+          class="gallery__chips"
+          role="group"
+          :aria-label="t('gallery.filterRound')"
+        >
           <button
             type="button"
             class="chip"
@@ -227,6 +242,41 @@ async function toggleHidden(d: GalleryDrawing) {
           {{ nameOf(author) }} ✕
         </button>
       </nav>
+
+      <section v-if="game.chains.length" class="gallery__chains" data-testid="gallery-chains">
+        <h2 class="gallery__h2 hand">{{ t('gallery.chains') }}</h2>
+        <ol class="gallery__chain-list">
+          <li v-for="c in game.chains" :key="c.id" class="gallery__chain">
+            <p class="gallery__chain-title hand">
+              {{ t('tel.chainOf', { n: c.id + 1, total: game.chains.length }) }}
+            </p>
+            <ol class="gallery__steps">
+              <li class="gallery__step gallery__step--prompt">
+                <span class="hand">{{ t('tel.secretPrompt') }}</span>
+                <strong>{{ localizedPrompt(c.prompt) }}</strong>
+              </li>
+              <li v-for="e in c.entries" :key="e.step" class="gallery__step">
+                <button
+                  v-if="e.kind === 'draw' && drawingAt(e.step, e.authorId)"
+                  type="button"
+                  class="gallery__open"
+                  :aria-label="t('tel.drawingBy', { name: nameOf(e.authorId) })"
+                  @click="openDrawing(drawingAt(e.step, e.authorId)!)"
+                >
+                  <DrawingReplay :strokes="drawingAt(e.step, e.authorId)!.strokes" />
+                </button>
+                <span v-else-if="e.kind === 'draw'" class="gallery__nothing">{{
+                  t('tel.nothingDrawn')
+                }}</span>
+                <strong v-else class="hand">“{{ e.text ?? t('tel.noGuess') }}”</strong>
+                <span class="gallery__by">
+                  {{ nameOf(e.authorId) }}<template v-if="e.likes"> · ❤️ {{ e.likes }}</template>
+                </span>
+              </li>
+            </ol>
+          </li>
+        </ol>
+      </section>
 
       <p v-if="round" class="gallery__prompt hand">{{ promptOf(round) }}</p>
 
@@ -582,5 +632,54 @@ async function toggleHidden(d: GalleryDrawing) {
   .gallery__item {
     transition: none;
   }
+}
+
+.gallery__chains {
+  display: grid;
+  gap: f.space(3);
+  margin-block: f.space(4);
+}
+
+.gallery__chain-list,
+.gallery__steps {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gallery__chain-list {
+  display: grid;
+  gap: f.space(4);
+}
+
+.gallery__chain-title {
+  margin: 0 0 f.space(1);
+}
+
+.gallery__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: f.space(2);
+}
+
+.gallery__step {
+  display: grid;
+  gap: f.space(1);
+  align-content: start;
+  padding: f.space(2);
+  overflow-wrap: anywhere;
+  background: f.c('surface');
+  border: 2px solid f.c('line');
+  border-radius: f.radius('md');
+
+  &--prompt {
+    color: #22252b;
+    background: var(--marker-yellow);
+  }
+}
+
+.gallery__by,
+.gallery__nothing {
+  font-size: f.font-size('sm');
 }
 </style>

@@ -2,6 +2,7 @@ import type { AvatarConfig } from '#shared/schemas/avatar'
 import type { RoundResults } from '#shared/schemas/game'
 import type { ParticipantRole, PublicParticipant, RoomSettings, RoomStatus } from '#shared/schemas/room'
 import type { Phase } from '#shared/schemas/ws'
+import type { TelephoneState } from './telephone'
 
 /** Pure room model. All functions return new objects and never mutate their input. */
 
@@ -41,6 +42,8 @@ export interface RoomState {
   ownerId?: string | null
   /** Drawings the host hid (moderation), as "round:participantId". Optional: older rooms have none. */
   hiddenDrawings?: string[]
+  /** Telephone mode: the chains (ADR-0011). Absent in duel games. */
+  telephone?: TelephoneState
 }
 
 export type DomainResult<T, E extends string> = { ok: true; value: T } | { ok: false; error: E }
@@ -170,6 +173,15 @@ export function startGame(
   })
 }
 
+/** Lobby only: switch the game mode. */
+export function setMode(
+  state: RoomState,
+  mode: RoomSettings['mode'],
+): DomainResult<RoomState, 'not_in_lobby'> {
+  if (state.status !== 'lobby') return fail('not_in_lobby')
+  return ok({ ...state, settings: { ...state.settings, mode } })
+}
+
 export function endGame(state: RoomState): RoomState {
   return {
     ...state,
@@ -187,7 +199,13 @@ export function endGame(state: RoomState): RoomState {
 //                     │                    ▲
 //                     └─ < 2 drawings ─────┘   (voting is skipped: "no contest")
 
-const phase = (state: RoomState, status: RoomStatus, now: number, seconds: number): RoomState => ({
+/** Enters `status` with a timer of `seconds`. */
+export const enterPhase = (
+  state: RoomState,
+  status: RoomStatus,
+  now: number,
+  seconds: number,
+): RoomState => ({
   ...state,
   status,
   phaseEndsAt: now + seconds * 1000,
@@ -202,7 +220,7 @@ export function afterDrawing(nonBlankDrawings: number): 'voting' | 'results' {
 }
 
 export function enterVoting(state: RoomState, now: number): RoomState {
-  return phase(state, 'voting', now, state.settings.voteSec)
+  return enterPhase(state, 'voting', now, state.settings.voteSec)
 }
 
 export function enterResults(
@@ -211,7 +229,7 @@ export function enterResults(
   scored: { participants: Participant[]; results: RoundResults },
 ): RoomState {
   return {
-    ...phase(state, 'results', now, state.settings.resultsSec),
+    ...enterPhase(state, 'results', now, state.settings.resultsSec),
     participants: scored.participants,
     lastResults: scored.results,
   }
@@ -223,7 +241,7 @@ export function isLastRound(state: RoomState): boolean {
 
 export function enterNextRound(state: RoomState, now: number, prompt: string): RoomState {
   return {
-    ...phase(state, 'drawing', now, state.settings.drawSec),
+    ...enterPhase(state, 'drawing', now, state.settings.drawSec),
     round: state.round + 1,
     prompt,
     usedPrompts: [...state.usedPrompts, prompt],
@@ -270,7 +288,7 @@ export function toPhase(state: RoomState): Phase {
   return {
     status: state.status,
     round: state.round,
-    totalRounds: state.settings.rounds,
+    totalRounds: state.telephone?.steps ?? state.settings.rounds,
     prompt: state.prompt,
     endsAt: state.phaseEndsAt,
     durationMs: state.phaseDurationMs,

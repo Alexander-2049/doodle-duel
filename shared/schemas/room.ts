@@ -11,14 +11,30 @@ export const RoomCodeSchema = z
 export const ParticipantRoleSchema = z.enum(['player', 'voter', 'spectator'])
 export type ParticipantRole = z.infer<typeof ParticipantRoleSchema>
 
-export const RoomStatusSchema = z.enum(['lobby', 'drawing', 'voting', 'results', 'finished'])
+/** Duel uses drawing → voting → results; telephone uses drawing ↔ guessing → reveal (ADR-0011). */
+export const RoomStatusSchema = z.enum([
+  'lobby',
+  'drawing',
+  'voting',
+  'results',
+  'guessing',
+  'reveal',
+  'finished',
+])
 export type RoomStatus = z.infer<typeof RoomStatusSchema>
 
+/** Game modes (ADR-0011): duel = same prompt + anonymous pair voting; telephone = draw ↔ guess chains. */
+export const GameModeSchema = z.enum(['duel', 'telephone'])
+export type GameModeId = z.infer<typeof GameModeSchema>
+
 export const RoomSettingsSchema = z.object({
+  mode: GameModeSchema.default('duel'),
   drawSec: z.number().int().min(20).max(180).default(60),
   voteSec: z.number().int().min(10).max(60).default(20),
   resultsSec: z.number().int().min(5).max(30).default(10),
   rounds: z.number().int().min(1).max(20).default(5),
+  /** Telephone: seconds to write a guess. */
+  guessSec: z.number().int().min(10).max(90).default(30),
 })
 export type RoomSettings = z.infer<typeof RoomSettingsSchema>
 

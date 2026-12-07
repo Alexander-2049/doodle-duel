@@ -13,7 +13,6 @@ export const DuelSchema = z.object({
 })
 export type Duel = z.infer<typeof DuelSchema>
 
-
 export const LeaderRowSchema = z.object({
   participantId: z.string(),
   score: z.number().int(),
@@ -53,5 +52,48 @@ export const RoundResultsSchema = z.object({
   events: z.array(RareEventSchema),
 })
 export type RoundResults = z.infer<typeof RoundResultsSchema>
+
+// ---- Telephone (ADR-0011) -----------------------------------------------------
+
+/** What one player is asked to do in the running telephone step. */
+export const TaskSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('draw'), step: z.number().int(), chain: z.number().int(), prompt: z.string() }),
+  z.object({
+    kind: z.literal('guess'),
+    step: z.number().int(),
+    chain: z.number().int(),
+    /** The drawing to guess (empty when nothing was drawn). */
+    strokes: z.array(StrokeSchema),
+    /** The guess this player already sent (they may change it until the step ends). */
+    guess: z.string().nullable(),
+  }),
+])
+export type Task = z.infer<typeof TaskSchema>
+
+export const ChainEntryViewSchema = z.object({
+  step: z.number().int(),
+  kind: z.enum(['draw', 'guess']),
+  authorId: z.string(),
+  text: z.string().nullable(),
+  blank: z.boolean(),
+  strokes: z.array(StrokeSchema),
+  likes: z.number().int(),
+  /** This connection already liked it. */
+  youLiked: z.boolean(),
+})
+export type ChainEntryView = z.infer<typeof ChainEntryViewSchema>
+
+/** The chain being revealed, up to the entry on screen (`shown`; 0 = only the prompt). */
+export const ChainViewSchema = z.object({
+  chain: z.number().int(),
+  chains: z.number().int(),
+  steps: z.number().int(),
+  shown: z.number().int(),
+  prompt: z.string(),
+  /** Who started the chain (the prompt was theirs, secretly). */
+  ownerId: z.string(),
+  entries: z.array(ChainEntryViewSchema),
+})
+export type ChainView = z.infer<typeof ChainViewSchema>
 
 export const VoteProgressSchema = z.object({ votes: z.number().int(), voters: z.number().int() })

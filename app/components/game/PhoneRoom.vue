@@ -19,7 +19,12 @@ const {
   send,
   rtt,
   snapshot,
+  settings,
+  task,
+  chain,
 } = useRoomSocket(props.code, 'participant')
+/** Telephone mode (ADR-0011): every player has their own task per step. */
+const telephone = computed(() => settings.value?.mode === 'telephone')
 const galleryPath = computed(() => (snapshot.value ? `/g/${snapshot.value.gameId}` : null))
 const now = useServerNow()
 
@@ -62,7 +67,15 @@ async function saveAvatar() {
 }
 
 // ---- Drawing ----
-const isDrawing = computed(() => phase.value?.status === 'drawing' && me.value?.role === 'player')
+const isDrawing = computed(
+  () =>
+    phase.value?.status === 'drawing' &&
+    me.value?.role === 'player' &&
+    (!telephone.value || task.value?.kind === 'draw'),
+)
+const drawPrompt = computed(() =>
+  task.value?.kind === 'draw' ? localizedPrompt(task.value.prompt) : localizedPrompt(phase.value?.prompt),
+)
 const myStrokes = computed(
   () => drawings.value.find((d) => d.participantId === props.participantId)?.strokes ?? [],
 )
@@ -81,6 +94,19 @@ function onVote(pairKey: string, pick: string) {
   send({ t: 'vote', pairKey, pick })
 }
 
+// ---- Telephone ----
+const guessTask = computed(() =>
+  phase.value?.status === 'guessing' && task.value?.kind === 'guess' ? task.value : null,
+)
+const guessUp = computed(() => !!guessTask.value && remaining.value <= 0)
+function onGuess(text: string) {
+  if (guessTask.value) send({ t: 'guess', step: guessTask.value.step, text })
+}
+const isRevealing = computed(() => phase.value?.status === 'reveal' && !!chain.value)
+function onLike(chainId: number, step: number) {
+  send({ t: 'like', chain: chainId, step })
+}
+
 // ---- Results ----
 const myRow = computed(() => results.value?.leaderboard.find((r) => r.participantId === props.participantId))
 const rankChange = computed(() => {
@@ -90,7 +116,7 @@ const rankChange = computed(() => {
 
 const mood = computed(() => {
   if (!phase.value || phase.value.status === 'lobby') return 'happy' as const
-  if (phase.value.status === 'drawing') return 'focused' as const
+  if (phase.value.status === 'drawing' || phase.value.status === 'guessing') return 'focused' as const
   if (myRow.value && (phase.value.status === 'results' || phase.value.status === 'finished')) {
     if (myRow.value.rank === 1) return 'ecstatic' as const
     if (myRow.value.delta > 0) return 'happy' as const
@@ -129,7 +155,7 @@ onBeforeRouteLeave(() => {
       <ConnectionBadge :status="status" :rtt="rtt" />
     </header>
 
-    <div v-if="me && !isDrawing && !isVoting" class="phone-room__me">
+    <div v-if="me && !isDrawing && !isVoting && !guessTask && !isRevealing" class="phone-room__me">
       <button
         type="button"
         class="phone-room__avatar"
@@ -172,7 +198,12 @@ onBeforeRouteLeave(() => {
       <section v-else-if="phase.status === 'finished'" key="finished" class="phone-room__panel">
         <h1 class="phone-room__headline">{{ t('phone.wrapTitle') }}</h1>
         <p v-if="myRow" class="phone-room__final hand" data-testid="my-final">
-          <I18nT keypath="phone.finished" :params="{ points: t('phone.points', { n: myRow.score }) }">
+          <I18nT
+            keypath="phone.finished"
+            :params="{
+              points: telephone ? t('tel.likes', { n: myRow.score }) : t('phone.points', { n: myRow.score }),
+            }"
+          >
             <template #place
               ><strong>{{ ordinal(myRow.rank) }}</strong></template
             >
@@ -233,12 +264,45 @@ onBeforeRouteLeave(() => {
       <section v-else-if="isDrawing" :key="`draw-${phase.round}`" class="phone-room__drawing">
         <div class="phone-room__brief">
           <p class="phone-room__round hand">
-            {{ t('phone.roundDraw', { round: phase.round, total: phase.totalRounds }) }}
+            {{
+              telephone
+                ? t('tel.stepDraw', { step: phase.round, total: phase.totalRounds })
+                : t('phone.roundDraw', { round: phase.round, total: phase.totalRounds })
+            }}
           </p>
-          <h1 class="phone-room__prompt">{{ localizedPrompt(phase.prompt) }}</h1>
+          <h1 class="phone-room__prompt">{{ drawPrompt }}</h1>
           <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
         </div>
         <DrawCanvas ref="canvasRef" :initial="myStrokes" :disabled="timeUp" @op="onDraw" />
+      </section>
+
+      <section v-else-if="guessTask" :key="`guess-${phase.round}`" class="phone-room__drawing">
+        <div class="phone-room__brief">
+          <p class="phone-room__round hand">
+            {{ t('tel.stepGuess', { step: phase.round, total: phase.totalRounds }) }}
+          </p>
+          <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
+        </div>
+        <GuessCard :task="guessTask" :disabled="guessUp" @guess="onGuess" />
+      </section>
+
+      <section v-else-if="isRevealing && chain" key="reveal" class="phone-room__drawing">
+        <ChainStage
+          :chain="chain"
+          :participants="participants"
+          :me-id="participantId"
+          variant="phone"
+          @like="onLike"
+        />
+      </section>
+
+      <section v-else-if="telephone" :key="`${phase.status}-${phase.round}`" class="phone-room__panel">
+        <p class="phone-room__round hand">
+          {{ t('tel.step', { step: phase.round, total: phase.totalRounds }) }}
+        </p>
+        <h1 class="phone-room__headline">{{ t('tel.waitTitle') }}</h1>
+        <UiPencilTimer v-if="phase.durationMs" :remaining-ms="remaining" :total-ms="phase.durationMs" />
+        <p class="phone-room__note">{{ t('tel.waitText') }}</p>
       </section>
 
       <section v-else :key="`${phase.status}-${phase.round}`" class="phone-room__panel">

@@ -11,6 +11,13 @@ const PHONES = {
   'iPhone 13, bars shown': { width: 390, height: 664 },
   'Pixel, bar shown': { width: 412, height: 780 },
 }
+/** The projector formats (4:3 is the presentation default). */
+const HOSTS = {
+  '4:3': { width: 1024, height: 768 },
+  '16:9': { width: 1920, height: 1080 },
+  '21:9': { width: 2560, height: 1080 },
+  portrait: { width: 1080, height: 1920 },
+}
 const DESKTOPS = { '1280×720': { width: 1280, height: 720 }, '1440×900': { width: 1440, height: 900 } }
 
 /** Everything that scrolls (document, or any overflow:auto box with more content than room), except allowed lists. */
@@ -108,6 +115,64 @@ test.describe('screens fit without scrolling', () => {
       expect(await scrollers(page), `${size.width}×${size.height}: drawing`).toEqual([])
       // The whole toolbar is on screen too.
       await expect(page.getByRole('button', { name: 'Clear' })).toBeInViewport({ ratio: 1 })
+    }
+  })
+
+  test('telephone: guess and reveal on phones, the reveal wall on every host format', async ({ browser }) => {
+    const host = await createRoomAsHost(browser)
+    await host.page.getByTestId('mode-telephone').click()
+    const phones: Page[] = []
+    for (const [i, viewport] of Object.values(PHONES).entries()) {
+      const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport })
+      const page = await ctx.newPage()
+      await page.goto(`/r/${host.code}`)
+      await hydrated(page)
+      await page.getByLabel('Your nickname').fill(`T${i}`)
+      await page.getByRole('button', { name: 'Jump in!' }).click()
+      await expect(page.getByRole('heading', { name: /You're in/ })).toBeVisible()
+      phones.push(page)
+    }
+    // The lobby with the mode picker fits every host format, Start included.
+    for (const [format, viewport] of Object.entries(HOSTS)) {
+      await host.page.setViewportSize(viewport)
+      expect(await scrollers(host.page), `host ${format}: lobby`).toEqual([])
+      await expect(host.page.getByRole('button', { name: 'Start!' })).toBeInViewport({ ratio: 1 })
+    }
+    await host.page.setViewportSize(HOSTS['4:3'])
+    await host.page.getByRole('button', { name: 'Start!' }).click()
+    for (const page of phones) {
+      await expect(page.getByTestId('draw-canvas')).toBeVisible()
+      const box = (await page.getByTestId('draw-canvas').boundingBox())!
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    }
+    await host.page.keyboard.press('n')
+    for (const page of phones) {
+      await expect(page.getByTestId('guess')).toBeVisible()
+      const size = page.viewportSize()!
+      expect(await scrollers(page), `${size.width}×${size.height}: guess`).toEqual([])
+      await expect(page.getByRole('button', { name: 'Send' })).toBeInViewport({ ratio: 1 })
+    }
+    // Step 2 of 4: end it and the next drawing step, then the reveal shows a drawing card.
+    await host.page.keyboard.press('n')
+    await expect(phones[0]!.getByTestId('draw-canvas')).toBeVisible()
+    await host.page.keyboard.press('n')
+    await expect(phones[0]!.getByTestId('guess')).toBeVisible()
+    await host.page.keyboard.press('n')
+    await expect(host.page.getByTestId('chain')).toBeVisible()
+    for (let i = 0; i < 4; i++) {
+      await host.page.keyboard.press('n')
+      await host.page.waitForTimeout(150)
+    }
+    for (const page of phones) {
+      await expect(page.getByTestId('chain')).toBeVisible()
+      const size = page.viewportSize()!
+      expect(await scrollers(page), `${size.width}×${size.height}: reveal`).toEqual([])
+    }
+    // The whole chain (prompt + 4 steps) is on the wall in every format.
+    for (const [format, viewport] of Object.entries(HOSTS)) {
+      await host.page.setViewportSize(viewport)
+      expect(await scrollers(host.page), `host ${format}: reveal`).toEqual([])
+      await expect(host.page.getByTestId('entry-4')).toBeInViewport({ ratio: 1 })
     }
   })
 })

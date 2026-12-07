@@ -1,7 +1,13 @@
 import { z } from 'zod'
 import { DrawOpSchema, DrawingViewSchema } from './drawing'
-import { DuelSchema, RoundResultsSchema, VoteProgressSchema } from './game'
-import { ParticipantRoleSchema, PublicParticipantSchema, RoomSettingsSchema, RoomStatusSchema } from './room'
+import { ChainViewSchema, DuelSchema, RoundResultsSchema, TaskSchema, VoteProgressSchema } from './game'
+import {
+  GameModeSchema,
+  ParticipantRoleSchema,
+  PublicParticipantSchema,
+  RoomSettingsSchema,
+  RoomStatusSchema,
+} from './room'
 
 // ---- Client → server -------------------------------------------------------
 
@@ -17,6 +23,12 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('draw'), round: z.number().int().min(1), op: DrawOpSchema }),
   /** The voter's pick in their current duel. */
   z.object({ t: z.literal('vote'), pairKey: z.string().max(64), pick: z.string().max(32) }),
+  /** Host, in the lobby only: choose the game mode. */
+  z.object({ t: z.literal('mode'), mode: GameModeSchema }),
+  /** Telephone: the player's guess for the running guess step (may be sent again to change it). */
+  z.object({ t: z.literal('guess'), step: z.number().int().min(1), text: z.string().max(200) }),
+  /** Telephone reveal: like an entry of a chain. */
+  z.object({ t: z.literal('like'), chain: z.number().int().min(0), step: z.number().int().min(0) }),
 ])
 export type ClientMessage = z.infer<typeof ClientMessageSchema>
 
@@ -70,6 +82,12 @@ export const SnapshotSchema = z.object({
   votes: VoteProgressSchema.nullable(),
   /** Results of the last round (results phase and the final screen). */
   results: RoundResultsSchema.nullable(),
+  /** Telephone: this participant's task in the running step. */
+  task: TaskSchema.nullable().default(null),
+  /** Telephone reveal: the chain on screen. */
+  chain: ChainViewSchema.nullable().default(null),
+  /** Telephone: who has sent their guess in the running step. */
+  submitted: z.array(z.string()).default([]),
   /** Who this connection is. */
   you: z.union([
     z.object({ kind: z.literal('host') }),
@@ -92,9 +110,12 @@ export const ServerMessageSchema = z.discriminatedUnion('t', [
   }),
   /** The next duel for this voter; null = nothing left to judge in this round. */
   z.object({ t: z.literal('duel'), round: z.number().int(), duel: DuelSchema.nullable() }),
-  /** Sent to a voter after their vote: who drew the two drawings. */
   z.object({ t: z.literal('votes'), round: z.number().int(), progress: VoteProgressSchema }),
   z.object({ t: z.literal('results'), results: RoundResultsSchema }),
+  z.object({ t: z.literal('settings'), settings: RoomSettingsSchema }),
+  z.object({ t: z.literal('task'), task: TaskSchema.nullable() }),
+  z.object({ t: z.literal('chain'), chain: ChainViewSchema.nullable() }),
+  z.object({ t: z.literal('submitted'), step: z.number().int(), ids: z.array(z.string()) }),
   z.object({ t: z.literal('hud'), hud: HudSchema }),
   z.object({ t: z.literal('error'), code: z.string(), message: z.string() }),
 ])

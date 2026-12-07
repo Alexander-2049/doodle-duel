@@ -1,5 +1,5 @@
 import type { Peer } from 'crossws'
-import type { ParticipantRole, PublicParticipant, RoomSettings } from '#shared/schemas/room'
+import type { GameModeId, ParticipantRole, PublicParticipant, RoomSettings } from '#shared/schemas/room'
 import type { AvatarConfig } from '#shared/schemas/avatar'
 import type { Hud, ServerMessage, Snapshot } from '#shared/schemas/ws'
 import { DRAWING_LIMITS, type DrawOp } from '#shared/schemas/drawing'
@@ -25,10 +25,12 @@ import {
   type Participant,
   type RoomState,
   setDrawingHidden,
+  setMode,
 } from '../domain/room'
 import { DuplicateRoomCodeError, type RoomsRepository } from '../repositories/rooms'
 
 import { DuelMode } from './modes/duel'
+import { TelephoneMode } from './modes/telephone'
 import {
   RoomError,
   type AdvanceReason,
@@ -150,11 +152,14 @@ export class RoomManager {
         }
       },
       advance: (code, from, round, reason) => this.advance(code, from, round, reason),
+      update: (code, fn) => this.mutate(code, (state) => ({ state: fn(state), result: undefined })),
     }
   }
 
   private modeFor(room: LiveRoom): GameMode {
-    return new DuelMode(this.modeHost(), room)
+    return room.state.settings.mode === 'telephone'
+      ? new TelephoneMode(this.modeHost(), room)
+      : new DuelMode(this.modeHost(), room)
   }
 
   /** A drawing board exists from round 1 until the game is finished. */
@@ -337,6 +342,29 @@ export class RoomManager {
     })
   }
 
+  /** Host, lobby only: the game mode (ADR-0011). */
+  async setMode(code: string, mode: GameModeId): Promise<void> {
+    await this.mutate(code, (state) => {
+      const r = setMode(state, mode)
+      if (!r.ok) throw new RoomError(r.error, 409, 'The mode can only be changed in the lobby.')
+      return { state: r.value, result: undefined }
+    })
+  }
+
+  /** Telephone: a player's guess. */
+  async guess(code: string, participantId: string, step: number, text: string): Promise<void> {
+    const room = await this.load(code)
+    if (!room?.mode.guess) throw new RoomError('not_guessing_now', 409, 'There is nothing to guess now.')
+    await room.mode.guess(participantId, step, text)
+  }
+
+  /** Telephone reveal: a like for one entry of a chain. */
+  async like(code: string, participantId: string, chain: number, step: number): Promise<void> {
+    const room = await this.load(code)
+    if (!room?.mode.like) throw new RoomError('not_revealing', 409, 'There is nothing to like now.')
+    await room.mode.like(participantId, chain, step)
+  }
+
   /** A voter's pick in their current duel (modes with voting). */
   async vote(code: string, voterId: string, key: string, pick: string): Promise<void> {
     const room = this.rooms.get(code)
@@ -476,6 +504,13 @@ export class RoomManager {
   // ---- Broadcasting ---------------------------------------------------------
 
   private afterChange(room: LiveRoom, previous: RoomState): void {
+    if (previous.settings !== room.state.settings) {
+      if (previous.settings.mode !== room.state.settings.mode) {
+        room.mode.dispose()
+        room.mode = this.modeFor(room)
+      }
+      this.broadcast(room, { t: 'settings', settings: room.state.settings })
+    }
     if (
       previous.round !== room.state.round ||
       room.state.status === 'finished' ||
@@ -511,6 +546,7 @@ export class RoomManager {
     } else if (previous.participants !== room.state.participants) {
       room.mode.participantsChanged()
     }
+    room.mode.afterChange?.(previous)
     if (room.state.status === 'finished') {
       room.phaseTimer?.()
       room.phaseTimer = null

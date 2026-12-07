@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AvatarConfigSchema } from './avatar'
 import { StrokeSchema } from './drawing'
-import { ROOM_CODE_REGEX } from './room'
+import { GameModeSchema, ROOM_CODE_REGEX, RoomStatusSchema } from './room'
 
 /**
  * One finished or running game. Room codes are reused after a game ends, so a game is identified by its code
@@ -55,11 +55,30 @@ export const GameStatsSchema = z.object({
 })
 export type GameStats = z.infer<typeof GameStatsSchema>
 
+/** A telephone chain in the gallery (finished games only); drawings come from /drawings with round = step. */
+export const GalleryChainSchema = z.object({
+  id: z.number().int(),
+  prompt: z.string(),
+  entries: z.array(
+    z.object({
+      step: z.number().int(),
+      kind: z.enum(['draw', 'guess']),
+      authorId: z.string(),
+      text: z.string().nullable(),
+      likes: z.number().int(),
+    }),
+  ),
+})
+export type GalleryChain = z.infer<typeof GalleryChainSchema>
+
 export const GameSchema = z.object({
+  mode: GameModeSchema.default('duel'),
+  /** Telephone games, once finished: the chains in order. */
+  chains: z.array(GalleryChainSchema).default([]),
   id: GameIdSchema,
   code: z.string(),
   createdAt: z.number(),
-  status: z.enum(['lobby', 'drawing', 'voting', 'results', 'finished']),
+  status: RoomStatusSchema,
   /** Only rounds that are over: a running round would reveal who drew what before the votes. */
   rounds: z.array(GalleryRoundSchema),
   players: z.array(GalleryPlayerSchema),

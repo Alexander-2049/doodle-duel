@@ -124,6 +124,9 @@ export class DuelMode implements GameMode {
     return {
       duel: who.kind === 'participant' ? this.duelFor(who.id) : null,
       votes: who.kind === 'host' ? this.voteProgress() : null,
+      task: null,
+      chain: null,
+      submitted: [],
     }
   }
 

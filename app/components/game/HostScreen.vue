@@ -5,7 +5,21 @@ const { t, prompt: localizedPrompt, errorText } = useI18n()
 const props = defineProps<{ code: string; initialStatus?: string }>()
 
 const socket = useRoomSocket(props.code, 'host')
-const { status, participants, phase, votes, results, hud, lastError, send, rtt } = socket
+const { status, participants, phase, votes, results, hud, lastError, send, rtt, settings, chain, submitted } =
+  socket
+/** Game mode (ADR-0011), chosen in the lobby. */
+const mode = computed(() => settings.value?.mode ?? 'duel')
+const telephone = computed(() => mode.value === 'telephone')
+function setMode(m: 'duel' | 'telephone') {
+  if (m !== mode.value) send({ t: 'mode', mode: m })
+}
+/** Telephone guess step: the players and whether their guess is in. */
+const guessers = computed(() =>
+  [...participants.value]
+    .filter((p) => p.role === 'player')
+    .sort((a, b) => a.joinedAt - b.joinedAt)
+    .map((p) => ({ p, done: submitted.value.includes(p.id) })),
+)
 
 // Tech HUD, toggled with H (remembered on this screen). A cookie, not localStorage: the server renders the same
 // first frame, so the HUD never pops in or out after hydration.
@@ -82,7 +96,9 @@ const remaining = computed(() => {
   if (phase.value?.paused) return phase.value.pausedRemainingMs ?? 0
   return phase.value?.endsAt ? Math.max(0, phase.value.endsAt - now.value) : 0
 })
-const running = computed(() => !!phase.value && ['drawing', 'voting', 'results'].includes(phase.value.status))
+const running = computed(
+  () => !!phase.value && ['drawing', 'voting', 'results', 'guessing', 'reveal'].includes(phase.value.status),
+)
 
 // Milestones: a paper plane flies by when the 10th, 25th, 50th participant joins.
 const plane = ref<string | null>(null)
@@ -180,9 +196,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <div v-else-if="phase?.status === 'drawing'" :key="`draw-${phase.round}`" class="hs-draw">
           <div class="hs-draw__brief">
             <p class="hand hs-draw__label">
-              {{ t('host.roundDraw', { round: phase.round, total: phase.totalRounds }) }}
+              {{
+                telephone
+                  ? t('tel.stepDraw', { step: phase.round, total: phase.totalRounds })
+                  : t('host.roundDraw', { round: phase.round, total: phase.totalRounds })
+              }}
             </p>
-            <h1 class="hs-draw__prompt">{{ localizedPrompt(phase.prompt) }}</h1>
+            <h1 class="hs-draw__prompt">
+              {{ telephone ? t('tel.secretPrompts') : localizedPrompt(phase.prompt) }}
+            </h1>
             <UiPencilTimer
               v-if="phase.durationMs"
               :remaining-ms="remaining"
@@ -235,6 +257,40 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           />
         </div>
 
+        <div v-else-if="phase?.status === 'guessing'" :key="`guess-${phase.round}`" class="hs-draw">
+          <div class="hs-draw__brief">
+            <p class="hand hs-draw__label">
+              {{ t('tel.stepGuess', { step: phase.round, total: phase.totalRounds }) }}
+            </p>
+            <h1 class="hs-draw__prompt">{{ t('tel.guessTitle') }}</h1>
+            <UiPencilTimer
+              v-if="phase.durationMs"
+              :remaining-ms="remaining"
+              :total-ms="phase.durationMs"
+              class="hs-draw__timer"
+            />
+          </div>
+          <ul class="hs-guessers" data-testid="guess-progress">
+            <li v-for="g in guessers" :key="g.p.id" :class="{ 'is-done': g.done }">
+              <AvatarImage
+                :avatar="g.p.avatar"
+                :mood="g.done ? 'happy' : 'focused'"
+                size="clamp(3rem, 10cqmin, 6rem)"
+              />
+              <span class="hand">{{ g.p.nickname }}</span>
+              <span
+                class="hs-guessers__mark"
+                :aria-label="g.done ? t('tel.guessIn') : t('tel.guessPending')"
+                >{{ g.done ? '✓' : '…' }}</span
+              >
+            </li>
+          </ul>
+        </div>
+
+        <div v-else-if="phase?.status === 'reveal' && chain" key="reveal" class="hs-full">
+          <ChainStage :chain="chain" :participants="participants" variant="wall" />
+        </div>
+
         <div
           v-else-if="phase?.status === 'results' && shownResults"
           :key="`results-${phase.round}`"
@@ -260,6 +316,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             :results="results"
             :participants="participants"
             :gallery-url="gameId ? `${origin}/g/${gameId}` : null"
+            :likes="telephone"
           />
         </div>
 
@@ -295,6 +352,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </li>
         </ul>
         <div v-if="inLobby" class="hs-side__actions">
+          <!-- Compact: two options in one row and one line about the chosen one, so Start stays in view at 4:3. -->
+          <fieldset class="hs-mode">
+            <legend class="hand">{{ t('tel.mode') }}</legend>
+            <div class="hs-mode__options">
+              <button
+                v-for="m in ['duel', 'telephone'] as const"
+                :key="m"
+                type="button"
+                class="hs-mode__option"
+                :aria-pressed="mode === m"
+                :data-testid="`mode-${m}`"
+                @click="setMode(m)"
+              >
+                {{ t(`tel.modes.${m}.name`) }}
+              </button>
+            </div>
+            <p class="hs-mode__text">{{ t(`tel.modes.${mode}.text`) }}</p>
+          </fieldset>
           <UiButton size="lg" :seed="51" :disabled="!canStart" @click="start">{{ t('host.start') }}</UiButton>
           <p class="hs-side__hint">
             {{ canStart ? t('host.ready') : t('host.waiting') }}
@@ -656,6 +731,79 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     li + li {
       margin-left: -0.5rem; // a little stack of faces
     }
+  }
+}
+
+.hs-guessers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: f.space(5);
+  place-content: center;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  > li {
+    display: grid;
+    gap: f.space(1);
+    justify-items: center;
+    opacity: 0.6;
+    transition: opacity f.duration('base');
+
+    &.is-done {
+      opacity: 1;
+    }
+  }
+
+  &__mark {
+    font-size: f.font-size('xl');
+    font-weight: 700;
+    color: var(--marker-green);
+  }
+}
+
+.hs-mode {
+  display: grid;
+  gap: f.space(1);
+  padding: 0;
+  margin: 0;
+  border: 0;
+
+  > legend {
+    padding: 0;
+    margin-bottom: f.space(1);
+  }
+
+  &__options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: f.space(1);
+  }
+
+  &__text {
+    margin: 0;
+    font-size: f.font-size('xs');
+    line-height: 1.3;
+  }
+
+  &__option {
+    padding: f.space(1) f.space(2);
+    font: inherit;
+    font-size: f.font-size('sm');
+    font-weight: 700;
+    color: f.c('text');
+    cursor: pointer;
+    background: f.c('surface');
+    border: 2px dashed f.c('line');
+    border-radius: f.radius('md');
+
+    &[aria-pressed='true'] {
+      color: #22252b;
+      background: var(--marker-yellow);
+      border-style: solid;
+    }
+
+    @include m.focus-ring;
   }
 }
 </style>

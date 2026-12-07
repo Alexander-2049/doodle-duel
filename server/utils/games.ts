@@ -4,6 +4,8 @@ import type { RoomState } from '../domain/room'
 
 /** Rounds whose drawings may be shown: a running round would reveal the authors before the votes. */
 export function finishedRounds(state: RoomState): number {
+  // Telephone: every step's drawing belongs to a chain that is revealed only at the end (ADR-0011).
+  if (state.telephone) return state.status === 'finished' ? state.round : 0
   if (state.status === 'finished' || state.status === 'results') return state.round
   return Math.max(0, state.round - 1)
 }

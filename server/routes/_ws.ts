@@ -96,6 +96,22 @@ export default defineWebSocketHandler({
         if (ctx.who.kind !== 'participant')
           throw new RoomError('not_participant', 403, 'Only participants vote.')
         await manager.vote(ctx.code, ctx.who.id, msg.pairKey, msg.pick)
+        return
+      }
+      if (msg.t === 'mode') {
+        if (ctx.who.kind !== 'host') throw new RoomError('not_host', 403, 'Only the host can do that.')
+        await manager.setMode(ctx.code, msg.mode)
+        return
+      }
+      if (msg.t === 'guess') {
+        if (ctx.who.kind !== 'participant') throw new RoomError('not_participant', 403, 'Only players guess.')
+        await manager.guess(ctx.code, ctx.who.id, msg.step, msg.text)
+        return
+      }
+      if (msg.t === 'like') {
+        if (ctx.who.kind !== 'participant')
+          throw new RoomError('not_participant', 403, 'Only participants like.')
+        await manager.like(ctx.code, ctx.who.id, msg.chain, msg.step)
       }
     } catch (err) {
       const e = err instanceof RoomError ? err : new RoomError('server_error', 500, 'Something went wrong.')

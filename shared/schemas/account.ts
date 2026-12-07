@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { RoomStatusSchema } from './room'
 
 /** Optional accounts (spec J5, ADR-0005). Emails are compared in lower case. */
 export const EmailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email())
@@ -27,7 +28,7 @@ export const MyGameSchema = z.object({
   id: z.string(),
   code: z.string(),
   createdAt: z.number(),
-  status: z.enum(['lobby', 'drawing', 'voting', 'results', 'finished']),
+  status: RoomStatusSchema,
   rounds: z.number().int(),
   participants: z.number().int(),
   drawings: z.number().int(),
