@@ -82,6 +82,7 @@ expire with everyone else's after 30 days.
 
 ## Project documentation
 
+- [`NEXT-STEPS.md`](NEXT-STEPS.md): what is left for the author (deployment with own accounts, TSI report template, submission), in Russian
 - [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md): instructions for AI coding agents (workflow, rules, definition of done)
 - [`docs/spec.md`](docs/spec.md): product specification (roles, rules, user journeys, acceptance criteria)
 - [`docs/architecture.md`](docs/architecture.md): architecture diagrams, data model, WebSocket protocol
