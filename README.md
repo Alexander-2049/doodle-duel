@@ -15,7 +15,7 @@ Final project for the **Web Programming** course (TSI, 7th semester).
 | Framework           | Nuxt 4 (Vue 3, SSR) + Nitro (REST API + WebSocket)                                                                                              |
 | Database            | MongoDB (NoSQL)                                                                                                                                 |
 | Styles              | SCSS (preprocessor) + PostCSS / Autoprefixer / cssnano (postprocessors)                                                                         |
-| Tests               | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright                                                                             |
+| Tests               | Vitest, fast-check, mongodb-memory-server (real mongod), Playwright, axe-core for Playwright (MPL-2.0, accessibility checks; dev only)          |
 | Avatars, UI details | DiceBear Open Peeps (CC0), sharp (photo re-encoding), rough.js, uqr (QR codes), GSAP (free “Standard no-charge” licence), canvas-confetti (ISC) |
 | Accounts            | nuxt-auth-utils (MIT): sealed httpOnly session cookie, scrypt password hashes                                                                   |
 | Hosting (planned)   | Render (app) + MongoDB Atlas M0 (DB) + GitHub Actions (CI). See [Deployment](#deployment--services)                                             |
@@ -87,6 +87,8 @@ expire with everyone else's after 30 days.
 - [`docs/architecture.md`](docs/architecture.md): architecture diagrams, data model, WebSocket protocol
 - [`docs/adr/`](docs/adr/README.md): architecture decision records
 - [`changes/`](changes/README.md): step-by-step development log (what was added, changed and verified, with screenshots)
+- REST API: OpenAPI 3.1 at `GET /api/openapi.json`, generated from the same Zod schemas the handlers validate with
+  ([`server/utils/openapi.ts`](server/utils/openapi.ts)); a unit test keeps it in step with `server/api/`.
 
 ## Deployment & services
 

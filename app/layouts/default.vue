@@ -15,7 +15,7 @@ const route = useRoute()
         <NuxtLink
           to="/account"
           class="layout__account"
-          :aria-label="t('account.title')"
+          :aria-label="`${loggedIn ? user?.name : t('account.login')} — ${t('account.title')}`"
           data-testid="header-account"
         >
           <span aria-hidden="true">👤</span>

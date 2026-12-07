@@ -2,13 +2,16 @@
 const { theme, toggle } = useTheme()
 const { t } = useI18n()
 const next = computed(() => t(theme.value === 'paper' ? 'common.themeChalkName' : 'common.themePaperName'))
+const now = computed(() => t(theme.value === 'paper' ? 'common.themePaper' : 'common.themeChalk'))
+// The accessible name starts with the visible word (WCAG 2.5.3 "label in name"; voice users say what they see).
+const label = computed(() => `${now.value} — ${t('common.themeTo', { theme: next.value })}`)
 </script>
 
 <template>
   <button
     type="button"
     class="ui-theme-toggle"
-    :aria-label="t('common.themeTo', { theme: next })"
+    :aria-label="label"
     :title="t('common.themeTo', { theme: next })"
     @click="toggle"
   >
@@ -17,9 +20,7 @@ const next = computed(() => t(theme.value === 'paper' ? 'common.themeChalkName' 
         {{ theme === 'paper' ? '📝' : '🖍️' }}
       </span>
     </Transition>
-    <span class="ui-theme-toggle__text hand">{{
-      theme === 'paper' ? t('common.themePaper') : t('common.themeChalk')
-    }}</span>
+    <span class="ui-theme-toggle__text hand">{{ now }}</span>
   </button>
 </template>
 

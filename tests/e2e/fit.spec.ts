@@ -121,6 +121,7 @@ test.describe('screens fit without scrolling', () => {
   test('telephone: guess and reveal on phones, the reveal wall on every host format', async ({ browser }) => {
     const host = await createRoomAsHost(browser)
     await host.page.getByTestId('mode-telephone').click()
+    await expect(host.page.getByTestId('mode-telephone')).toHaveAttribute('aria-pressed', 'true')
     const phones: Page[] = []
     for (const [i, viewport] of Object.values(PHONES).entries()) {
       const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport })

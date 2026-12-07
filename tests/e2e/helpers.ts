@@ -15,6 +15,10 @@ export async function createRoomAsHost(browser: Browser, viewport = { width: 102
   await hydrated(page)
   await page.getByRole('button', { name: 'Create a game' }).click()
   await page.waitForURL(/\/r\/[A-Z2-9]{5}\/host$/)
+  // The host page is server-rendered too, and commands go over the WebSocket: a click right after the navigation
+  // (e.g. on a game mode) is lost before hydration or while the socket is still connecting.
+  await hydrated(page)
+  await page.locator('.conn--open').waitFor()
   const code = page.url().match(/\/r\/([A-Z2-9]{5})\/host/)![1]!
   return { context, page, code }
 }
