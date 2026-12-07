@@ -1,37 +1,18 @@
-import { createHash } from 'node:crypto'
 import type { Peer } from 'crossws'
 import type { ParticipantRole, PublicParticipant, RoomSettings } from '#shared/schemas/room'
 import type { AvatarConfig } from '#shared/schemas/avatar'
 import type { Hud, ServerMessage, Snapshot } from '#shared/schemas/ws'
 import { DRAWING_LIMITS, type DrawOp } from '#shared/schemas/drawing'
-import type { Duel } from '#shared/schemas/game'
 import { toGameId } from '#shared/schemas/gallery'
 import type { DrawingsRepository } from '../repositories/drawings'
-import type { NewVote, VotesRepository } from '../repositories/votes'
-import { isBlank } from '../domain/drawing'
-import {
-  assignNext,
-  castVote,
-  createDuels,
-  hasMoreFor,
-  pairOf,
-  restoreVotes,
-  tally,
-  type DuelState,
-  withdrawDrawing,
-} from '../domain/duels'
-import { scoreRound } from '../domain/scoring'
+import type { VotesRepository } from '../repositories/votes'
 import { DrawingBoard } from './drawing-board'
 import { generateRoomCode } from '../domain/room-code'
 import {
   addParticipant,
-  afterDrawing,
+  canStart,
   createRoom,
   endGame,
-  enterNextRound,
-  enterResults,
-  enterVoting,
-  isLastRound,
   pauseGame,
   resumeGame,
   findByTokenHash,
@@ -39,62 +20,34 @@ import {
   setConnected,
   setPhotoHidden,
   setRole,
-  startGame,
   toPhase,
   toPublicParticipant,
   type Participant,
   type RoomState,
-  isDrawingHidden,
   setDrawingHidden,
 } from '../domain/room'
-import { pickPrompt } from '../domain/prompts'
 import { DuplicateRoomCodeError, type RoomsRepository } from '../repositories/rooms'
 
-export type Who = { kind: 'host' } | { kind: 'participant'; id: string }
+import { DuelMode } from './modes/duel'
+import {
+  RoomError,
+  type AdvanceReason,
+  type GameMode,
+  type ModeHost,
+  type ModeRoom,
+  type Who,
+} from './modes/mode'
 
-interface Connection {
-  peer: Peer
-  who: Who
-  /** Round-trip time the client last reported (ms). */
-  rtt: number | null
-}
+export { RoomError, type Who }
 
-/** Traffic of one room in the current HUD second. */
-interface RoomStats {
-  in: number
-  out: number
-  db: number
-}
-
-interface LiveRoom {
-  state: RoomState
-  connections: Map<string, Connection>
+interface LiveRoom extends ModeRoom {
   /** Serialises mutations so concurrent REST/WS requests cannot overwrite each other. */
   chain: Promise<unknown>
   disconnectTimers: Map<string, ReturnType<typeof setTimeout>>
-  /** Drawings of the current round (null in the lobby and after the game). */
-  board: DrawingBoard | null
-  /** Duels of the current round (voting phase only). */
-  duels: DuelState | null
-  /** Votes not yet written to MongoDB (flushed in batches). */
-  pendingVotes: NewVote[]
+  /** The rules of this room's game (ADR-0011). */
+  mode: GameMode
   phaseTimer: (() => void) | null
-  /** When the drawing phase of the current round ended (for the "just in time!" event). */
-  drawingEndedAt: number | null
-  progressTimer: ReturnType<typeof setTimeout> | null
-  stats: RoomStats
   hudTimer: ReturnType<typeof setInterval> | null
-  progressDirty: boolean
-}
-
-export class RoomError extends Error {
-  constructor(
-    public readonly code: string,
-    public readonly status: number,
-    message: string,
-  ) {
-    super(message)
-  }
 }
 
 export interface RoomManagerDeps {
@@ -154,20 +107,7 @@ export class RoomManager {
     const live = this.newLiveRoom(fresh)
     if (live.board)
       live.board.preload(await (await this.deps.drawings()).findRound(live.board.game, live.board.round))
-    if (fresh.status === 'voting' && live.board) {
-      // Rebuild the duels from the saved drawings and votes.
-      const duels = this.duelsFor(live)
-      const byAuthor = new Map(duels.entries.map((e) => [e.participantId, e.drawingId]))
-      const saved = await (await this.deps.votes()).findRound(live.board.game, fresh.round)
-      live.duels = restoreVotes(
-        duels,
-        saved.flatMap((v) => {
-          const w = byAuthor.get(v.winnerId)
-          const l = byAuthor.get(v.loserId)
-          return w && l ? [{ voterId: v.voterId, winnerDrawingId: w, loserDrawingId: l }] : []
-        }),
-      )
-    }
+    await live.mode.restore()
     const winner = this.rooms.get(code)
     if (winner) {
       void live.board?.close()
@@ -179,23 +119,42 @@ export class RoomManager {
   }
 
   private newLiveRoom(state: RoomState): LiveRoom {
-    const live: LiveRoom = {
+    const live = {
       state,
       connections: new Map(),
       chain: Promise.resolve(),
       disconnectTimers: new Map(),
       board: null,
-      duels: null,
-      pendingVotes: [],
       phaseTimer: null,
       drawingEndedAt: null,
-      progressTimer: null,
       stats: { in: 0, out: 0, db: 0 },
       hudTimer: null,
-      progressDirty: false,
-    }
+    } as Omit<LiveRoom, 'mode'> as LiveRoom
+    live.mode = this.modeFor(live)
     live.board = this.boardFor(live)
     return live
+  }
+
+  /** Services the game modes may use. */
+  private modeHost(): ModeHost {
+    return {
+      now: () => this.now(),
+      rng: () => this.rng(),
+      drawings: () => this.deps.drawings(),
+      votes: () => this.deps.votes(),
+      earlyEndDelayMs: this.deps.earlyEndDelayMs ?? 1500,
+      broadcast: (room, message, to) => this.broadcast(room, message, to),
+      sendTo: (room, participantId, message) => {
+        for (const c of room.connections.values()) {
+          if (c.who.kind === 'participant' && c.who.id === participantId) this.send(c.peer, message)
+        }
+      },
+      advance: (code, from, round, reason) => this.advance(code, from, round, reason),
+    }
+  }
+
+  private modeFor(room: LiveRoom): GameMode {
+    return new DuelMode(this.modeHost(), room)
   }
 
   /** A drawing board exists from round 1 until the game is finished. */
@@ -287,11 +246,7 @@ export class RoomManager {
 
   async changeRole(code: string, participantId: string, role: ParticipantRole): Promise<void> {
     await this.mutate(code, (state) => ({ state: setRole(state, participantId, role), result: undefined }))
-    const room = this.rooms.get(code)
-    if (room?.state.status === 'voting') {
-      this.sendDuel(room, participantId)
-      this.queueProgress(room)
-    }
+    this.rooms.get(code)?.mode.participantsChanged(participantId)
   }
 
   async changeAvatar(code: string, participantId: string, avatar: AvatarConfig): Promise<void> {
@@ -311,8 +266,8 @@ export class RoomManager {
   }
 
   async start(code: string): Promise<void> {
-    await this.mutate(code, (state) => {
-      const r = startGame(state, { now: this.now(), prompt: pickPrompt(this.rng, state.usedPrompts) })
+    await this.mutate(code, (state, room) => {
+      const r = canStart(state)
       if (!r.ok) {
         throw new RoomError(
           r.error,
@@ -322,7 +277,7 @@ export class RoomManager {
             : 'The game has already started.',
         )
       }
-      return { state: r.value, result: undefined }
+      return { state: room.mode.start(state), result: undefined }
     })
   }
 
@@ -368,189 +323,26 @@ export class RoomManager {
 
   /**
    * Moves the game to its next phase, if it is still in `from` of `round` (a timer and a "skip" may race).
-   * drawing → voting (or results when there is nothing to vote on) → results → next round … → finished.
+   * Which phase comes next is the mode's rule.
    */
   async advance(
     code: string,
     from: RoomState['status'],
     round: number,
-    reason: 'timer' | 'skip' | 'everyone_voted' = 'skip',
+    reason: AdvanceReason = 'skip',
   ): Promise<void> {
     await this.mutate(code, async (state, room) => {
       if (state.status !== from || state.round !== round) return { state, result: undefined }
-      const now = this.now()
-      if (state.status === 'drawing') {
-        // "Just in time!" only makes sense when the clock ran out, not when the host pressed "next".
-        room.drawingEndedAt = reason === 'timer' ? now : null
-        const duels = this.duelsFor(room)
-        if (afterDrawing(duels.entries.length) === 'voting') {
-          room.duels = duels
-          return { state: enterVoting(state, now), result: undefined }
-        }
-        room.duels = null
-        return { state: enterResults(state, now, this.score(room, state, null)), result: undefined }
-      }
-      if (state.status === 'voting') {
-        const duels = room.duels
-        room.duels = null
-        await this.flushVotes(room).catch((err: unknown) => console.error('[votes] save failed', err))
-        if (duels && room.board) {
-          const wins = new Map<string, number>()
-          for (const [drawingId, c] of tally(duels)) {
-            const author = duels.entries.find((e) => e.drawingId === drawingId)?.participantId
-            if (author) wins.set(author, c.wins)
-          }
-          // The drawings must be in MongoDB before their wins can be set.
-          const board = room.board
-          await board
-            .flush()
-            .then(async () => {
-              await (await this.deps.drawings()).setWins(board.game, state.round, wins)
-              room.stats.db += wins.size
-            })
-            .catch((err: unknown) => console.error('[drawings] wins failed', err))
-        }
-        return { state: enterResults(state, now, this.score(room, state, duels)), result: undefined }
-      }
-      if (state.status === 'results') {
-        if (isLastRound(state)) return { state: endGame(state), result: undefined }
-        return {
-          state: enterNextRound(state, now, pickPrompt(this.rng, state.usedPrompts)),
-          result: undefined,
-        }
-      }
-      return { state, result: undefined }
+      return { state: await room.mode.advance(state, reason), result: undefined }
     })
   }
 
-  /** Opaque per-round drawing id: voters must not learn the author from the duel. */
-  private drawingId(state: RoomState, participantId: string): string {
-    return createHash('sha256')
-      .update(`${state.hostTokenHash}:${state.createdAt}:${state.round}:${participantId}`)
-      .digest('base64url')
-      .slice(0, 12)
-  }
-
-  private duelsFor(room: LiveRoom): DuelState {
-    const entries = [...(room.board?.drawings.values() ?? [])]
-      .filter((d) => !isBlank(d) && !isDrawingHidden(room.state, room.state.round, d.participantId))
-      .map((d) => ({
-        drawingId: this.drawingId(room.state, d.participantId),
-        participantId: d.participantId,
-      }))
-    return createDuels(room.state.round, entries)
-  }
-
-  private score(room: LiveRoom, state: RoomState, duels: DuelState | null) {
-    const strokes = new Map(
-      [...(room.board?.drawings.values() ?? [])].map((d) => [d.participantId, d.strokes]),
-    )
-    return scoreRound({
-      round: state.round,
-      isFinal: isLastRound(state),
-      participants: state.participants,
-      duels,
-      strokesOf: (id) => strokes.get(id) ?? [],
-      lastEditAt: room.drawingEndedAt === null ? new Map() : (room.board?.lastEditAt ?? new Map()),
-      drawingEndedAt: room.drawingEndedAt ?? 0,
-    })
-  }
-
-  private canVote(state: RoomState, participantId: string): boolean {
-    const p = state.participants.find((x) => x.id === participantId)
-    return p?.role === 'player' || p?.role === 'voter'
-  }
-
-  /** The participant's current duel, assigning the next one if needed. */
-  private duelFor(room: LiveRoom, participantId: string): Duel | null {
-    if (room.state.status !== 'voting' || !room.duels || !this.canVote(room.state, participantId)) return null
-    const r = assignNext(room.duels, participantId, this.rng)
-    room.duels = r.state
-    if (!r.pairKey) return null
-    const [a, b] = pairOf(r.pairKey)
-    const strokesOf = (drawingId: string) => {
-      const author = room.duels!.entries.find((e) => e.drawingId === drawingId)?.participantId
-      return (author && room.board?.drawings.get(author)?.strokes) || []
-    }
-    // Randomise which side each drawing is on.
-    const [left, right] = this.rng() < 0.5 ? [a, b] : [b, a]
-    return {
-      pairKey: r.pairKey,
-      left: { drawingId: left, strokes: strokesOf(left) },
-      right: { drawingId: right, strokes: strokesOf(right) },
-    }
-  }
-
-  private sendDuel(room: LiveRoom, participantId: string): void {
-    const duel = this.duelFor(room, participantId)
-    for (const c of room.connections.values()) {
-      if (c.who.kind === 'participant' && c.who.id === participantId) {
-        this.send(c.peer, { t: 'duel', round: room.state.round, duel })
-      }
-    }
-  }
-
-  private voteProgress(room: LiveRoom): { votes: number; voters: number } | null {
-    if (room.state.status !== 'voting' || !room.duels) return null
-    const voters = room.state.participants.filter((p) => p.connected && this.canVote(room.state, p.id)).length
-    return { votes: room.duels.totalVotes, voters }
-  }
-
+  /** A voter's pick in their current duel (modes with voting). */
   async vote(code: string, voterId: string, key: string, pick: string): Promise<void> {
     const room = this.rooms.get(code)
     if (!room) throw new RoomError('room_not_found', 404, 'Room not found.')
-    if (room.state.status !== 'voting' || !room.duels) {
-      throw new RoomError('not_voting_now', 409, 'Voting is over for this round.')
-    }
-    if (!this.canVote(room.state, voterId))
-      throw new RoomError('not_a_voter', 403, 'Switch to "vote" to judge duels.')
-    const duels = room.duels
-    const r = castVote(duels, voterId, key, pick)
-    if (!r.ok) {
-      throw new RoomError(
-        r.error,
-        409,
-        r.error === 'bad_choice' ? 'Pick one of the two drawings.' : 'That duel is over.',
-      )
-    }
-    room.duels = r.state
-    const authors = Object.fromEntries(
-      pairOf(key).map((id) => [id, duels.entries.find((e) => e.drawingId === id)!.participantId]),
-    )
-    const loser = pairOf(key).find((id) => id !== pick)!
-    const [x, y] = [authors[pick]!, authors[loser]!].sort()
-    room.pendingVotes.push({
-      round: room.state.round,
-      voterId,
-      pairKey: `${x}~${y}`,
-      winnerId: authors[pick]!,
-      loserId: authors[loser]!,
-    })
-    if (room.pendingVotes.length >= 50) void this.flushVotes(room).catch(() => undefined)
-    else
-      setTimeout(
-        () => void this.flushVotes(room).catch((err: unknown) => console.error('[votes] save failed', err)),
-        500,
-      ).unref?.()
-
-    // No author reveal after a vote: names stay hidden until the round's results (anonymous voting, step 13).
-    this.sendDuel(room, voterId)
-    this.queueProgress(room)
-    this.endIfAllVoted(room)
-  }
-
-  /** Everybody has judged everything they can: no need to wait for the timer. */
-  private endIfAllVoted(room: LiveRoom): void {
-    if (room.state.status !== 'voting') return
-    const left = room.state.participants.some(
-      (p) => p.connected && this.canVote(room.state, p.id) && room.duels && hasMoreFor(room.duels, p.id),
-    )
-    if (left) return
-    const { code, round } = room.state
-    const go = () => void this.advance(code, 'voting', round, 'everyone_voted').catch(() => undefined)
-    const delay = this.deps.earlyEndDelayMs ?? 1500
-    if (delay <= 0) go()
-    else setTimeout(go, delay).unref?.()
+    if (!room.mode.vote) throw new RoomError('not_voting_now', 409, 'There is no voting in this game.')
+    room.mode.vote(voterId, key, pick)
   }
 
   /**
@@ -567,61 +359,18 @@ export class RoomManager {
   ): Promise<boolean> {
     const live = this.rooms.get(code)
     if (!live || live.state.createdAt !== createdAt) return false
-    let affected: string[] = []
     await this.mutate(code, (state, room) => {
       const r = setDrawingHidden(state, round, participantId, hidden)
       if (!r.ok) throw new RoomError('no_such_round', 404, 'This round has not been played yet.')
-      if (hidden && state.status === 'voting' && round === state.round && room.duels) {
-        const entry = room.duels.entries.find((e) => e.participantId === participantId)
-        if (entry) {
-          const w = withdrawDrawing(room.duels, entry.drawingId)
-          room.duels = w.state
-          affected = w.affected
-        }
-      }
+      if (round === state.round) room.mode.drawingHidden(participantId, hidden)
       return { state: r.value, result: undefined }
     })
-    for (const voterId of affected) this.sendDuel(live, voterId)
-    if (affected.length > 0 || hidden) {
-      this.queueProgress(live)
-      this.endIfAllVoted(live)
-    }
     // Mirror the flag on the drawing itself (gallery queries and statistics filter on it).
     const game = { roomCode: code, roomCreatedAt: createdAt }
     if (live.board?.round === round) await live.board.flush()
     await (await this.deps.drawings()).setHidden(game, round, participantId, hidden)
     live.stats.db++
     return true
-  }
-
-  /** Vote progress for host screens: sent at once, then at most every 150 ms (trailing update included). */
-  private queueProgress(room: LiveRoom): void {
-    const send = () => {
-      const progress = this.voteProgress(room)
-      if (progress)
-        this.broadcast(room, { t: 'votes', round: room.state.round, progress }, (w) => w.kind === 'host')
-    }
-    if (room.progressTimer) {
-      room.progressDirty = true
-      return
-    }
-    send()
-    room.progressTimer = setTimeout(() => {
-      room.progressTimer = null
-      if (room.progressDirty) {
-        room.progressDirty = false
-        send()
-      }
-    }, 150)
-    room.progressTimer.unref?.()
-  }
-
-  private async flushVotes(room: LiveRoom): Promise<void> {
-    if (room.pendingVotes.length === 0 || !room.board) return
-    const batch = room.pendingVotes
-    room.pendingVotes = []
-    await (await this.deps.votes()).insertMany(room.board.game, batch)
-    room.stats.db += batch.length
   }
 
   /**
@@ -658,7 +407,7 @@ export class RoomManager {
   async flushDrawings(code: string): Promise<void> {
     const room = this.rooms.get(code)
     await room?.board?.flush()
-    if (room) await this.flushVotes(room)
+    if (room) await room.mode.flush()
   }
 
   // ---- Connections ----------------------------------------------------------
@@ -758,19 +507,14 @@ export class RoomManager {
         this.broadcast(room, { t: 'results', results: room.state.lastResults })
       }
       this.broadcast(room, { t: 'phase', phase: toPhase(room.state), serverTime: this.now() })
-      if (phaseChanged && room.state.status === 'voting') {
-        for (const p of room.state.participants) {
-          if (p.connected && this.canVote(room.state, p.id)) this.sendDuel(room, p.id)
-        }
-        this.queueProgress(room)
-      }
-    } else if (previous.participants !== room.state.participants && room.state.status === 'voting') {
-      this.queueProgress(room)
+      if (phaseChanged) room.mode.phaseEntered()
+    } else if (previous.participants !== room.state.participants) {
+      room.mode.participantsChanged()
     }
     if (room.state.status === 'finished') {
       room.phaseTimer?.()
       room.phaseTimer = null
-      room.duels = null
+      room.mode.dispose()
       // Keep it in memory briefly so late clients get the final state, then drop it.
       setTimeout(() => this.rooms.delete(room.state.code), 60_000).unref?.()
     }
@@ -788,8 +532,7 @@ export class RoomManager {
       phase: toPhase(room.state),
       participants: this.publicParticipants(room.state),
       drawings: !room.board ? [] : who.kind === 'host' ? room.board.views() : room.board.viewOf(who.id),
-      duel: who.kind === 'participant' ? this.duelFor(room, who.id) : null,
-      votes: who.kind === 'host' ? this.voteProgress(room) : null,
+      ...room.mode.snapshot(who),
       results:
         room.state.status === 'results' || room.state.status === 'finished'
           ? (room.state.lastResults ?? null)
@@ -799,7 +542,7 @@ export class RoomManager {
     }
   }
 
-  private broadcast(room: LiveRoom, message: ServerMessage, to: (who: Who) => boolean = () => true): void {
+  private broadcast(room: ModeRoom, message: ServerMessage, to: (who: Who) => boolean = () => true): void {
     const data = JSON.stringify(message)
     for (const { peer, who } of room.connections.values()) {
       if (!to(who)) continue

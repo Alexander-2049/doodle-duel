@@ -14,3 +14,4 @@ Short records of decisions that are expensive to change. Format: Context → Dec
 | [0008](0008-avatars-dicebear-photo-face.md)        | Avatars with DiceBear Open Peeps + optional photo face (sharp re-encoding)              | Accepted |
 | [0009](0009-look-and-motion.md)                    | Sketchbook look, GSAP choreography for rare events, layouts for any host aspect ratio   | Accepted |
 | [0010](0010-i18n-own-typed-dictionaries.md)        | EN/LV/RU interface with own typed dictionaries, per-device language, translated prompts | Accepted |
+| [0011](0011-pluggable-game-modes.md)               | Pluggable game modes: shared RoomManager, rules in a GameMode per room                  | Accepted |
