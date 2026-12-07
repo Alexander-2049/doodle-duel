@@ -117,7 +117,7 @@ async function deleteAccount() {
           <li v-for="(g, i) in games" :key="g.id">
             <UiCard padding="sm" :tilt="((i % 3) - 1) * 0.8" class="account__game">
               <p class="account__game-head">
-                <strong class="hand">{{ g.code }}</strong>
+                <strong class="room-code">{{ g.code }}</strong>
                 <span class="account__muted">{{ date(g.createdAt) }}</span>
                 <span class="account__status">{{ t(`hud.phases.${g.status}`) }}</span>
               </p>

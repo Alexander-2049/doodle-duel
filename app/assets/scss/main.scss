@@ -31,6 +31,13 @@ body {
     color f.duration('slow') f.ease('standard');
 }
 
+/* Room codes everywhere (tiles, inputs, lists): unambiguous glyphs. */
+.room-code {
+  font-family: map.get(t.$font-family, 'code');
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
 h1,
 h2,
 h3,

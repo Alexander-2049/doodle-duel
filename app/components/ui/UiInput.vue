@@ -12,6 +12,8 @@ const props = withDefaults(
     maxlength?: number
     autocomplete?: string
     inputmode?: 'text' | 'email' | 'numeric' | 'search'
+    /** A room code: shown in the unambiguous code font, upper case. */
+    code?: boolean
   }>(),
   {
     id: undefined,
@@ -22,6 +24,7 @@ const props = withDefaults(
     maxlength: undefined,
     autocomplete: undefined,
     inputmode: undefined,
+    code: false,
   },
 )
 
@@ -44,6 +47,7 @@ const describedBy = computed(() =>
         :maxlength="maxlength"
         :autocomplete="autocomplete"
         :inputmode="inputmode"
+        :class="{ 'room-code ui-input__code': code }"
         :aria-invalid="!!error || undefined"
         :aria-describedby="describedBy"
       />
@@ -52,12 +56,15 @@ const describedBy = computed(() =>
         >{{ model.length }}/{{ maxlength }}</span
       >
     </div>
-    <Transition name="shake">
-      <p v-if="error" :id="`${inputId}-error`" :key="error" class="ui-input__error" role="alert">
-        {{ error }}
-      </p>
-      <p v-else-if="hint" :id="`${inputId}-hint`" class="ui-input__hint">{{ hint }}</p>
-    </Transition>
+    <!-- One reserved line: an error or hint appearing while typing never pushes the layout below. -->
+    <div class="ui-input__msg">
+      <Transition name="shake">
+        <p v-if="error" :id="`${inputId}-error`" :key="error" class="ui-input__error" role="alert">
+          {{ error }}
+        </p>
+        <p v-else-if="hint" :id="`${inputId}-hint`" class="ui-input__hint">{{ hint }}</p>
+      </Transition>
+    </div>
   </div>
 </template>
 
@@ -110,10 +117,33 @@ const describedBy = computed(() =>
     transform: translateY(-60%);
   }
 
+  &__code {
+    text-transform: uppercase;
+
+    &::placeholder {
+      font-family: var(--font-ui);
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+  }
+
+  // One line, always there. Hint and error share one grid cell, so while one replaces the other (both exist during
+  // the transition) they overlap instead of stacking.
+  &__msg {
+    display: grid;
+    min-height: 1.5em;
+    font-size: f.font-size('sm');
+    line-height: 1.5;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+  }
+
   &__error,
   &__hint {
     margin: 0;
-    font-size: f.font-size('sm');
   }
 
   &__error {

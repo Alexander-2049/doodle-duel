@@ -15,7 +15,11 @@ const { t } = useI18n()
 
 .stage-layout {
   position: relative;
-  min-height: 100dvh;
+
+  // Exactly one screen: the host screen never scrolls (phases size themselves to the space).
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 
   &__credit {
     position: fixed;

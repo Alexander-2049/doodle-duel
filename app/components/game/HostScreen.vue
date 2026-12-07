@@ -1,15 +1,23 @@
 <script setup lang="ts">
 /** The projector screen: lobby with live participants, QR, start button; later the game itself. */
 const { t, prompt: localizedPrompt, errorText } = useI18n()
-const props = defineProps<{ code: string }>()
+/** `initialStatus` (from the REST room, also on the server) picks the first frame before the WebSocket snapshot. */
+const props = defineProps<{ code: string; initialStatus?: string }>()
 
 const socket = useRoomSocket(props.code, 'host')
 const { status, participants, phase, votes, results, hud, lastError, send, rtt } = socket
 
-// Tech HUD, toggled with H (remembered on this screen).
-const showHud = ref(true)
-onMounted(() => (showHud.value = localStorage.getItem('dd-hud') !== 'off'))
-watch(showHud, (v) => localStorage.setItem('dd-hud', v ? 'on' : 'off'))
+// Tech HUD, toggled with H (remembered on this screen). A cookie, not localStorage: the server renders the same
+// first frame, so the HUD never pops in or out after hydration.
+const hudCookie = useCookie<'on' | 'off'>('dd-hud', {
+  default: () => 'on',
+  maxAge: 60 * 60 * 24 * 365,
+  sameSite: 'lax',
+})
+const showHud = computed({
+  get: () => hudCookie.value !== 'off',
+  set: (v: boolean) => (hudCookie.value = v ? 'on' : 'off'),
+})
 /** Results that arrived live are animated; results from a snapshot (reload) are shown at once. */
 const resultsLive = ref(false)
 socket.onMessage((msg) => {
@@ -49,7 +57,8 @@ const wallPlayers = computed(() =>
 const now = useServerNow()
 // Phones cannot open "localhost": the server tells which address to show (domain, or the LAN IP).
 const { data: joinOriginData } = useFetch<{ origin: string }>('/api/join-origin', { server: false })
-const origin = computed(() => joinOriginData.value?.origin ?? window.location.origin)
+const requestOrigin = useRequestURL().origin
+const origin = computed(() => joinOriginData.value?.origin ?? requestOrigin)
 const joinUrl = computed(() => `${origin.value}/r/${props.code}`)
 const prettyUrl = computed(() => joinUrl.value.replace(/^https?:\/\//, ''))
 
@@ -61,7 +70,9 @@ const counts = computed(() => ({
   spectator: online.value.filter((p) => p.role === 'spectator').length,
 }))
 const canStart = computed(() => counts.value.player >= 2)
-const inLobby = computed(() => !phase.value || phase.value.status === 'lobby')
+const inLobby = computed(() =>
+  phase.value ? phase.value.status === 'lobby' : (props.initialStatus ?? 'lobby') === 'lobby',
+)
 const remaining = computed(() => {
   if (phase.value?.paused) return phase.value.pausedRemainingMs ?? 0
   return phase.value?.endsAt ? Math.max(0, phase.value.endsAt - now.value) : 0
@@ -138,7 +149,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <JoinQr :url="joinUrl" class="hs-stage__qr" />
             <I18nT keypath="host.scanOr" tag="p" class="hand hs-stage__hint">
               <template #url
-                ><strong>{{ prettyUrl }}</strong></template
+                ><strong class="room-code hs-stage__url">{{ prettyUrl }}</strong></template
               >
             </I18nT>
           </div>
@@ -554,5 +565,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .stage-leave-to {
   opacity: 0;
   transform: scale(1.04) rotate(1deg);
+}
+
+// The join address inside the handwritten hint: in the code font, so "Q7JKA" cannot be misread.
+.hs-stage__url {
+  font-size: 0.8em;
+  letter-spacing: 0.04em;
 }
 </style>

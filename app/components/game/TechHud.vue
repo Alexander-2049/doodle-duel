@@ -147,6 +147,11 @@ const rows = computed(() => {
       opacity: 0.7;
     }
 
+    dd strong {
+      min-width: 4ch; // numbers change every second; their width must not move the sparkline
+      font-variant-numeric: tabular-nums;
+    }
+
     dd {
       display: flex;
       gap: f.space(1);

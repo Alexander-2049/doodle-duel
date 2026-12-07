@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test'
-import { createRoomAsHost } from './helpers'
+import { createRoomAsHost, hydrated } from './helpers'
 
 /**
  * No unwanted scrollbars (author's feedback): phone screens fit the *visible* viewport, also the small one
@@ -25,6 +25,12 @@ async function scrollers(page: Page) {
     const main = document.querySelector<HTMLElement>('.app-shell__main')
     if (main && main.scrollWidth > main.clientWidth + 1)
       out.push(`shell clips ↔ +${main.scrollWidth - main.clientWidth}px`)
+    // Header controls cut off at the screen edge (a flag that cannot be tapped) count as overflow too.
+    for (const el of document.querySelectorAll<HTMLElement>('header *')) {
+      const r = el.getBoundingClientRect()
+      if (r.width > 0 && (r.right > innerWidth + 1 || r.left < -1))
+        out.push(`header ↔ ${String(el.className).split(' ')[0] || el.tagName}`)
+    }
     for (const el of document.querySelectorAll<HTMLElement>('body *')) {
       if (el.closest('.editor__panel')) continue // the avatar option grid is meant to scroll
       const cs = getComputedStyle(el)
@@ -55,10 +61,12 @@ test.describe('screens fit without scrolling', () => {
         })
         const page = await ctx.newPage()
         await page.goto('/')
+        await hydrated(page)
         await expect(page.getByTestId(`lang-${locale.slice(0, 2)}`)).toHaveAttribute('aria-pressed', 'true')
         expect(await scrollers(page), `${locale} ${name}: home`).toEqual([])
         if (viewport.width < 600) {
           await page.goto(`/r/${host.code}`)
+          await hydrated(page)
           await expect(page.locator('input').first()).toBeVisible()
           expect(await scrollers(page), `${locale} ${name}: join`).toEqual([])
         }
@@ -73,6 +81,7 @@ test.describe('screens fit without scrolling', () => {
       const ctx = await browser.newContext({ ...devices['Pixel 7'], viewport })
       const page = await ctx.newPage()
       await page.goto(`/r/${host.code}`)
+      await hydrated(page)
       await expect(page.getByLabel('Your nickname')).toBeVisible()
       expect(await scrollers(page), `${name}: join`).toEqual([])
 

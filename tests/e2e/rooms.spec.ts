@@ -1,5 +1,5 @@
 import { expect, request as apiRequest, test } from '@playwright/test'
-import { createRoomAsHost, joinFromPhone } from './helpers'
+import { createRoomAsHost, joinFromPhone, hydrated } from './helpers'
 
 test.describe.configure({ mode: 'serial' })
 test.skip(({ isMobile }) => isMobile, 'multi-device scenario runs once')
@@ -49,8 +49,10 @@ test('the host screen is protected and unknown rooms show a friendly page', asyn
   const stranger = await browser.newContext()
   const page = await stranger.newPage()
   await page.goto(`/r/${host.code}/host`)
+  await hydrated(page)
   await expect(page.getByRole('heading', { name: 'This screen belongs to the host' })).toBeVisible()
   await page.goto('/r/ZZZZZ')
+  await hydrated(page)
   await expect(page.getByRole('heading', { name: /not found/ })).toBeVisible()
   await stranger.close()
   await host.context.close()

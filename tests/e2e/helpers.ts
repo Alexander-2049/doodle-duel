@@ -1,9 +1,18 @@
 import { devices, expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
 
+/**
+ * Pages are server-rendered: a button is visible before hydration attaches its handler, and a click in that moment
+ * is lost (seen once on a loaded machine: "Create a game" clicked, the page never left). Wait for the app first.
+ */
+export async function hydrated(page: Page) {
+  await page.locator('html[data-hydrated]').waitFor({ state: 'attached' })
+}
+
 export async function createRoomAsHost(browser: Browser, viewport = { width: 1024, height: 768 }) {
   const context = await browser.newContext({ viewport })
   const page = await context.newPage()
   await page.goto('/')
+  await hydrated(page)
   await page.getByRole('button', { name: 'Create a game' }).click()
   await page.waitForURL(/\/r\/[A-Z2-9]{5}\/host$/)
   const code = page.url().match(/\/r\/([A-Z2-9]{5})\/host/)![1]!
@@ -19,6 +28,7 @@ export async function joinFromPhone(
   const context = await browser.newContext({ ...devices['Pixel 7'] })
   const page = await context.newPage()
   await page.goto(`/r/${code}`)
+  await hydrated(page)
   await page.getByLabel('Your nickname').fill(nickname)
   await page.getByText(role, { exact: true }).click()
   await expect(page.getByRole('radio', { name: new RegExp(role) })).toBeChecked()

@@ -1,8 +1,11 @@
 /**
  * Room codes are short, easy to read aloud and to type on a phone.
- * Ambiguous characters (0/O, 1/I/L) are excluded.
+ * New codes avoid every look-alike pair: 0/O, 1/I/L, and since step 13 also S/5, Z/2, B/8 (25 characters,
+ * 25⁵ ≈ 9.8 M codes). Codes are shown in Atkinson Hyperlegible Mono, a font made to tell such characters apart.
  */
-export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export const ROOM_CODE_ALPHABET = 'ACDEFGHJKMNPQRTUVWXY34679'
+/** What is still accepted as input: codes made before step 13 (old games' gallery links) may contain S, Z, B, 2, 5, 8. */
+export const ROOM_CODE_ACCEPTED = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 export const ROOM_CODE_LENGTH = 5
 
 /** `rng` must return a float in [0, 1); it is injected so the domain stays deterministic in tests. */
@@ -17,7 +20,7 @@ export function generateRoomCode(rng: () => number, length = ROOM_CODE_LENGTH): 
 
 export function isValidRoomCode(value: string): boolean {
   if (value.length !== ROOM_CODE_LENGTH) return false
-  for (const ch of value) if (!ROOM_CODE_ALPHABET.includes(ch)) return false
+  for (const ch of value) if (!ROOM_CODE_ACCEPTED.includes(ch)) return false
   return true
 }
 

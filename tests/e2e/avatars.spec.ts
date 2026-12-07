@@ -1,6 +1,6 @@
 import { devices, expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { createRoomAsHost, joinFromPhone } from './helpers'
+import { createRoomAsHost, joinFromPhone, hydrated } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'multi-device scenario runs once')
 
@@ -23,6 +23,7 @@ test('J2 avatar: customise, upload a photo face, host sees it live and can hide 
   const context = await browser.newContext({ ...devices['Pixel 7'] })
   const phone = await context.newPage()
   await phone.goto(`/r/${host.code}`)
+  await hydrated(phone)
   await phone.getByLabel('Your nickname').fill('Selfie')
   await phone.getByRole('button', { name: 'customise', exact: true }).click()
 

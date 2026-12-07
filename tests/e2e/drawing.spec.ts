@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { HOST_VIEWPORTS } from '../../playwright.config'
-import { createRoomAsHost, joinFromPhone, scribble } from './helpers'
+import { createRoomAsHost, joinFromPhone, scribble, hydrated } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'multi-device scenario runs once')
 test.setTimeout(90_000) // four browser contexts + pixel checks
@@ -75,6 +75,7 @@ test('J2 drawing: strokes appear on the projector live, undo/clear sync, a reloa
   // A host screen opened later also gets the full wall in its snapshot.
   const second = await host.context.newPage()
   await second.goto(`/r/${host.code}/host`)
+  await hydrated(second)
   await expect
     .poll(() =>
       ink(second.getByTestId('live-wall').getByRole('listitem', { name: /^Anna/ }).locator('canvas')),

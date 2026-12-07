@@ -28,7 +28,13 @@ const label = computed(
   display: inline-flex;
   gap: f.space(1);
   align-items: center;
+
+  // The label changes all the time ("connecting…", "live · 12 ms"): a fixed box keeps its neighbours still.
+  justify-content: flex-end;
+  min-width: 10em;
   font-size: f.font-size('xs');
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: f.c('text-muted');
 
   &__dot {

@@ -8,7 +8,7 @@ defineProps<{ code: string }>()
     <span
       v-for="(ch, i) in code.split('')"
       :key="i"
-      class="code-tiles__tile hand"
+      class="code-tiles__tile room-code"
       :style="{ '--i': i, '--tilt': `${seededBetween(code + i, -6, 6)}deg` }"
       aria-hidden="true"
       >{{ ch }}</span
@@ -30,6 +30,7 @@ defineProps<{ code: string }>()
     height: 1.3em;
     font-weight: 700;
     line-height: 1;
+    letter-spacing: 0;
     color: f.c('text');
     background: f.c('surface');
     border: 2px solid f.c('line');

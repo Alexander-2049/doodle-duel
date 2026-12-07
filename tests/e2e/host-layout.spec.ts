@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { hydrated } from './helpers'
 import { HOST_VIEWPORTS } from '../../playwright.config'
 
 // AC7.2: the host screen has no overflow at any supported format, and the side panel
@@ -8,6 +9,7 @@ for (const [name, viewport] of Object.entries(HOST_VIEWPORTS)) {
     const context = await browser.newContext({ viewport })
     const page = await context.newPage()
     await page.goto('/styleguide/host')
+    await hydrated(page)
 
     const stage = page.getByRole('region', { name: 'Stage' })
     const side = page.getByRole('complementary', { name: 'Scores and stats' })
@@ -33,6 +35,7 @@ for (const [name, viewport] of Object.entries(HOST_VIEWPORTS)) {
 
 test('styleguide renders all component groups', async ({ page }) => {
   await page.goto('/styleguide')
+  await hydrated(page)
   for (const heading of ['Marker colours', 'Buttons', 'Inputs', 'Pencil timer', 'Cards, stickers & stamps']) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
   }
@@ -41,6 +44,7 @@ test('styleguide renders all component groups', async ({ page }) => {
 
 test('theme toggle switches paper ⇄ chalkboard and survives reload', async ({ page }) => {
   await page.goto('/')
+  await hydrated(page)
   await page.getByRole('button', { name: /switch to chalkboard theme/i }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'chalkboard')
   await page.reload()

@@ -22,8 +22,9 @@ const route = useRoute()
           data-testid="header-account"
           ><span aria-hidden="true">👤</span></NuxtLink
         >
-        <UiLangSwitch />
+        <!-- Flags last: the theme label changes width with the language, the flags stay where they were clicked. -->
         <UiThemeToggle />
+        <UiLangSwitch />
       </div>
     </header>
     <main class="app-shell__main">

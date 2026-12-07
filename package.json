@@ -32,6 +32,7 @@
     "@dicebear/open-peeps": "^9.4.2",
     "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "canvas-confetti": "^1.9.4",
     "gsap": "^3.15.1",
     "mongodb": "^7.10.0",

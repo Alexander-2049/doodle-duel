@@ -17,8 +17,9 @@ const { loggedIn, user } = useUserSession()
           <span aria-hidden="true">👤</span>
           <span class="layout__account-name">{{ loggedIn ? user?.name : t('account.login') }}</span>
         </NuxtLink>
-        <UiLangSwitch />
+        <!-- Flags last: the theme label changes width with the language, the flags stay where they were clicked. -->
         <UiThemeToggle />
+        <UiLangSwitch />
       </div>
     </header>
     <main class="layout__main">

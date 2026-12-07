@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// HostScreen renders on the server too: the first frame is the real screen, not a loading text swapped later.
 import type { PublicRoom } from '#shared/schemas/room'
 
 definePageMeta({ layout: 'stage' })
@@ -24,12 +25,7 @@ const { data: room, error } = await useFetch<PublicRoom & { isHost: boolean }>(
       <NuxtLink to="/">{{ t('room.backHome') }}</NuxtLink>
     </UiCard>
   </div>
-  <ClientOnly v-else-if="room">
-    <HostScreen :code="code" />
-    <template #fallback>
-      <p class="host-denied hand">{{ t('host.loading') }}</p>
-    </template>
-  </ClientOnly>
+  <HostScreen v-else-if="room" :code="code" :initial-status="room.status" />
 </template>
 
 <style scoped lang="scss">
@@ -38,7 +34,7 @@ const { data: room, error } = await useFetch<PublicRoom & { isHost: boolean }>(
 .host-denied {
   display: grid;
   place-items: center;
-  min-height: 100dvh;
+  height: 100%;
   padding: f.space(5);
   font-size: f.font-size('xl');
 }

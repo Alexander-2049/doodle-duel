@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { AvatarConfig } from '#shared/schemas/avatar'
 import type { DrawOp } from '#shared/schemas/drawing'
-import type { ParticipantRole } from '#shared/schemas/room'
+import type { ParticipantRole, PublicParticipant } from '#shared/schemas/room'
 
 /** The participant's live view on a phone (lobby & phases). */
-const props = defineProps<{ code: string; participantId: string }>()
+/** `initialMe` (from the REST room) renders the player's row before the WebSocket snapshot, also on the server. */
+const props = defineProps<{ code: string; participantId: string; initialMe?: PublicParticipant }>()
 
 const {
   status,
@@ -23,7 +24,11 @@ const {
 const galleryPath = computed(() => (snapshot.value ? `/g/${snapshot.value.gameId}` : null))
 const now = useServerNow()
 
-const me = computed(() => participants.value.find((p) => p.id === props.participantId))
+const me = computed(
+  () =>
+    participants.value.find((p) => p.id === props.participantId) ??
+    (participants.value.length === 0 ? props.initialMe : undefined),
+)
 const players = computed(() => participants.value.filter((p) => p.role === 'player' && p.connected).length)
 const remaining = computed(() => (phase.value?.endsAt ? Math.max(0, phase.value.endsAt - now.value) : 0))
 

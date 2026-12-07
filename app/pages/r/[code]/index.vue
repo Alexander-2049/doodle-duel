@@ -23,21 +23,11 @@ const me = ref<PublicParticipant | null>(room.value?.me ?? null)
     </UiCard>
 
     <template v-else-if="room">
-      <ClientOnly v-if="me">
-        <PhoneRoom :code="code" :participant-id="me.id" />
-        <template #fallback
-          ><p class="room-page__loading hand">{{ t('room.loading') }}</p></template
-        >
-      </ClientOnly>
+      <!-- Rendered on the server too (no "loading" text swapped after hydration). -->
+      <PhoneRoom v-if="me" :code="code" :participant-id="me.id" :initial-me="me" />
       <div v-else class="room-page__join">
         <h1 class="room-page__title">{{ t('room.joining') }} <RoomCodeTiles :code="code" /></h1>
-        <!-- The form reads the saved profile from localStorage, so it renders on the client only. -->
-        <ClientOnly>
-          <JoinForm :code="code" @joined="me = $event" />
-          <template #fallback
-            ><p class="room-page__loading hand">{{ t('room.loading') }}</p></template
-          >
-        </ClientOnly>
+        <JoinForm :code="code" @joined="me = $event" />
       </div>
     </template>
   </div>
@@ -76,11 +66,6 @@ const me = ref<PublicParticipant | null>(room.value?.me ?? null)
     :deep(.code-tiles) {
       font-size: min(1em, 4dvh);
     }
-  }
-
-  &__loading {
-    font-size: f.font-size('xl');
-    text-align: center;
   }
 }
 </style>

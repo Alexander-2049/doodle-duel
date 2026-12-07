@@ -10,7 +10,13 @@ export default defineNuxtConfig({
   // Game components are used by their own names (<HostScreen>, <AvatarImage>), without a `Game` prefix.
   components: [{ path: '~/components/game', pathPrefix: false }, '~/components'],
 
-  css: ['@fontsource-variable/caveat', '@fontsource-variable/nunito', '~/assets/scss/main.scss'],
+  css: [
+    '@fontsource-variable/caveat',
+    '@fontsource-variable/nunito',
+    // Room codes: a font designed so that look-alike characters differ (Braille Institute, OFL).
+    '@fontsource/atkinson-hyperlegible-mono/700.css',
+    '~/assets/scss/main.scss',
+  ],
 
   vite: {
     // Pre-bundle client deps up front so the dev server does not reload mid-session.

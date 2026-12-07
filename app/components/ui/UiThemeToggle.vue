@@ -41,6 +41,15 @@ const next = computed(() => t(theme.value === 'paper' ? 'common.themeChalkName' 
   &__icon {
     display: inline-block;
   }
+
+  // Narrow phones: the icon alone (the button keeps its name for screen readers and as a tooltip).
+  @media (width < 26rem) {
+    padding-inline: f.space(2);
+
+    &__text {
+      display: none;
+    }
+  }
 }
 
 .flip-enter-active,

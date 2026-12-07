@@ -70,6 +70,7 @@ async function join() {
             :maxlength="7"
             :error="codeError"
             autocomplete="off"
+            code
           />
           <UiButton
             type="submit"
@@ -160,6 +161,14 @@ $title-size: f.font-size('3xl');
       @media (width < 40rem) {
         order: -1;
       }
+
+      // Short phones (iPhone SE / 13 with bars): the field's label says it already; the title stays for screen
+      // readers, and its space goes to the reserved error line under the field.
+      @media (width < 40rem) and (height < 42rem) {
+        h2 {
+          @include m.visually-hidden;
+        }
+      }
     }
 
     &-text {
@@ -179,7 +188,14 @@ $title-size: f.font-size('3xl');
         align-items: center;
 
         :deep(.ui-button) {
+          order: 1;
           white-space: nowrap;
+        }
+
+        // Title and button share the first row; the description, an error and the account link go below, full width.
+        > :not(h2, .ui-button) {
+          grid-column: 1 / -1;
+          order: 2;
         }
       }
     }

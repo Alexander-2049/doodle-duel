@@ -34,7 +34,13 @@ describe('generateRoomCode', () => {
   })
 
   it('never uses ambiguous characters', () => {
-    for (const ch of '01OIL') expect(ROOM_CODE_ALPHABET).not.toContain(ch)
+    for (const ch of '01OILSZB258') expect(ROOM_CODE_ALPHABET).not.toContain(ch)
+    expect(new Set(ROOM_CODE_ALPHABET).size).toBe(25)
+  })
+
+  it('still accepts codes made with the old alphabet (gallery links of earlier games)', () => {
+    expect(isValidRoomCode('SZB25')).toBe(true)
+    expect(isValidRoomCode('SZB2O')).toBe(false)
   })
 })
 

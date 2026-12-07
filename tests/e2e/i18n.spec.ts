@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test'
-import { createRoomAsHost } from './helpers'
+import { createRoomAsHost, hydrated } from './helpers'
 import { BUILT_IN_PROMPTS } from '../../shared/i18n/prompts'
 
 test.describe('languages (EN / LV / RU)', () => {
@@ -15,6 +15,7 @@ test.describe('languages (EN / LV / RU)', () => {
 
   test('flags switch the language and it is remembered', async ({ page }) => {
     await page.goto('/')
+    await hydrated(page)
     await expect(page.getByRole('button', { name: 'Create a game' })).toBeVisible()
     await page.getByTestId('lang-lv').click()
     await expect(page.getByRole('button', { name: 'Izveidot spēli' })).toBeVisible()
@@ -39,6 +40,7 @@ test.describe('languages (EN / LV / RU)', () => {
       const context = await browser.newContext({ ...devices['Pixel 7'], locale })
       const page = await context.newPage()
       await page.goto(`/r/${host.code}`)
+      await hydrated(page)
       await page.getByLabel(locale === 'ru-RU' ? 'Твой ник' : 'Tavs segvārds').fill(name)
       await page.getByRole('button', { name: locale === 'ru-RU' ? 'Поехали!' : 'Aiziet!' }).click()
       await expect(

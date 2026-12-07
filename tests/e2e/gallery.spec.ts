@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createRoomAsHost, joinFromPhone, scribble } from './helpers'
+import { createRoomAsHost, joinFromPhone, scribble, hydrated } from './helpers'
 
 test.skip(({ isMobile }) => isMobile, 'multi-device scenario runs once')
 test.setTimeout(120_000)
@@ -97,6 +97,8 @@ test('J4 gallery: the host hides a drawing live, everyone gets the gallery with 
   await expect(host.page.getByTestId('gallery-moderate')).toHaveText(/hide from everyone/)
 
   await anna.page.goto(`/g/${gameId}`)
+
+  await hydrated(anna.page)
   await expect(anna.page.getByTestId('gallery-grid').getByRole('listitem')).toHaveCount(3)
 
   // Site statistics.
