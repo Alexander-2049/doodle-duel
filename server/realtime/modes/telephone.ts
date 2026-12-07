@@ -53,7 +53,8 @@ export class TelephoneMode implements GameMode {
   start(state: RoomState): RoomState {
     const players = state.participants.filter((p) => p.role === 'player' && p.connected).map((p) => p.id)
     const prompts: string[] = []
-    for (const _ of players) prompts.push(pickPrompt(this.host.rng, [...state.usedPrompts, ...prompts]))
+    for (const _ of players)
+      prompts.push(pickPrompt(this.host.rng, [...state.usedPrompts, ...prompts], state.prompts))
     const telephone = startTelephone(players, prompts)
     return {
       ...enterPhase(state, 'drawing', this.host.now(), state.settings.drawSec),

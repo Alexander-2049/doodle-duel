@@ -12,8 +12,15 @@ export default defineEventHandler(async (event): Promise<CreateRoomResponse> => 
   const hostToken = createToken()
   // Signed in? The game appears in "my games" (accounts are optional: no session, no owner).
   const { user } = await getUserSession(event)
+  // The pack's prompts are copied into the game: built-in packs for everyone, own packs for their owner.
+  const pack = (await resolvePack(settings.packId, user?.id)) ?? packNotFound()
   const room = await useRoomManager()
-    .createRoom({ settings, hostTokenHash: hashToken(hostToken), ownerId: user?.id ?? null })
+    .createRoom({
+      settings,
+      hostTokenHash: hashToken(hostToken),
+      ownerId: user?.id ?? null,
+      prompts: pack.prompts,
+    })
     .catch(toHttpError)
 
   setSessionCookie(event, hostCookieName(room.code), hostToken)

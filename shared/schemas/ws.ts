@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PackIdSchema } from './theme-pack'
 import { DrawOpSchema, DrawingViewSchema } from './drawing'
 import { ChainViewSchema, DuelSchema, RoundResultsSchema, TaskSchema, VoteProgressSchema } from './game'
 import {
@@ -23,6 +24,8 @@ export const ClientMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('draw'), round: z.number().int().min(1), op: DrawOpSchema }),
   /** The voter's pick in their current duel. */
   z.object({ t: z.literal('vote'), pairKey: z.string().max(64), pick: z.string().max(32) }),
+  /** Host, in the lobby only: choose the theme pack. */
+  z.object({ t: z.literal('pack'), packId: PackIdSchema }),
   /** Host, in the lobby only: choose the game mode. */
   z.object({ t: z.literal('mode'), mode: GameModeSchema }),
   /** Telephone: the player's guess for the running guess step (may be sent again to change it). */

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AvatarConfigSchema } from './avatar'
+import { PackIdSchema } from './theme-pack'
 
 export const ROOM_CODE_REGEX = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{5}$/
 
@@ -29,6 +30,8 @@ export type GameModeId = z.infer<typeof GameModeSchema>
 
 export const RoomSettingsSchema = z.object({
   mode: GameModeSchema.default('duel'),
+  /** Theme pack the prompts come from (spec J5): a built-in id or an own pack of the game's account. */
+  packId: PackIdSchema.default('classic'),
   drawSec: z.number().int().min(20).max(180).default(60),
   voteSec: z.number().int().min(10).max(60).default(20),
   resultsSec: z.number().int().min(5).max(30).default(10),

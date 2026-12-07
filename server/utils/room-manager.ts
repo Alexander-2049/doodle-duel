@@ -7,6 +7,11 @@ import {
 } from '../repositories/drawings'
 import { createVotesRepository, ensureVoteIndexes, type VotesRepository } from '../repositories/votes'
 import { createUsersRepository, ensureUserIndexes, type UsersRepository } from '../repositories/users'
+import {
+  createThemePacksRepository,
+  ensureThemePackIndexes,
+  type ThemePacksRepository,
+} from '../repositories/theme-packs'
 
 let manager: RoomManager | null = null
 let repoPromise: Promise<RoomsRepository> | null = null
@@ -68,10 +73,24 @@ async function usersRepo(): Promise<UsersRepository> {
   return usersPromise
 }
 
+let packsPromise: Promise<ThemePacksRepository> | null = null
+async function themePacksRepo(): Promise<ThemePacksRepository> {
+  packsPromise ??= (async () => {
+    const db = await useDb()
+    await ensureThemePackIndexes(db)
+    return createThemePacksRepository(db)
+  })().catch((err: unknown) => {
+    packsPromise = null
+    throw err
+  })
+  return packsPromise
+}
+
 /** The repositories for REST handlers that do not go through the room manager (gallery, statistics, accounts). */
 export const useRepositories = () => ({
   rooms: roomsRepo,
   drawings: drawingsRepo,
   votes: votesRepo,
   users: usersRepo,
+  themePacks: themePacksRepo,
 })

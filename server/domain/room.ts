@@ -42,6 +42,8 @@ export interface RoomState {
   ownerId?: string | null
   /** Drawings the host hid (moderation), as "round:participantId". Optional: older rooms have none. */
   hiddenDrawings?: string[]
+  /** The game's copy of its theme pack's prompts (editing the pack later does not change a game). Absent = Classic. */
+  prompts?: string[]
   /** Telephone mode: the chains (ADR-0011). Absent in duel games. */
   telephone?: TelephoneState
 }
@@ -56,8 +58,10 @@ export function createRoom(input: {
   settings: RoomSettings
   now: number
   ownerId?: string | null
+  prompts?: string[]
 }): RoomState {
   return {
+    ...(input.prompts ? { prompts: input.prompts } : {}),
     ownerId: input.ownerId ?? null,
     code: input.code,
     hostTokenHash: input.hostTokenHash,
@@ -171,6 +175,16 @@ export function startGame(
     phaseEndsAt: input.now + durationMs,
     phaseDurationMs: durationMs,
   })
+}
+
+/** Lobby only: switch the theme pack (its prompts are copied into the game). */
+export function setPack(
+  state: RoomState,
+  packId: string,
+  prompts: string[],
+): DomainResult<RoomState, 'not_in_lobby'> {
+  if (state.status !== 'lobby') return fail('not_in_lobby')
+  return ok({ ...state, settings: { ...state.settings, packId }, prompts })
 }
 
 /** Lobby only: switch the game mode. */

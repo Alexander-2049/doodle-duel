@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { ThemePackSummary } from '#shared/schemas/theme-pack'
 import { LoginRequestSchema, PASSWORD_MIN, RegisterRequestSchema, type MyGame } from '#shared/schemas/account'
 
 /**
@@ -77,6 +78,20 @@ watch(
   },
   { immediate: true },
 )
+// Own theme packs (spec AC5.2): the list here, the editor on /packs/{id}.
+const { data: packs, refresh: refreshPacks } = await useFetch<ThemePackSummary[]>('/api/theme-packs', {
+  default: () => [],
+  immediate: false,
+  server: false,
+})
+const ownPacks = computed(() => packs.value.filter((p) => !p.builtIn))
+watch(
+  loggedIn,
+  (v) => {
+    if (v) void refreshPacks()
+  },
+  { immediate: true },
+)
 const date = (ms: number) =>
   new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(ms)
 
@@ -133,6 +148,22 @@ async function deleteAccount() {
             </UiCard>
           </li>
         </ul>
+      </section>
+
+      <section :aria-label="t('packs.title')">
+        <h2 class="account__h2 hand">{{ t('packs.title') }}</h2>
+        <ul v-if="ownPacks.length" class="account__packs" data-testid="my-packs">
+          <li v-for="p in ownPacks" :key="p.id">
+            <NuxtLink :to="`/packs/${p.id}`" class="account__pack">
+              <strong>{{ p.name }}</strong>
+              <span class="account__muted">{{ t('packs.count', { n: p.count }) }}</span>
+            </NuxtLink>
+          </li>
+        </ul>
+        <p v-else class="account__muted">{{ t('packs.none') }}</p>
+        <NuxtLink to="/packs/new" class="account__new-pack hand" data-testid="new-pack">{{
+          t('packs.new')
+        }}</NuxtLink>
       </section>
 
       <UiSheet v-model:open="confirmDelete" :title="t('account.deleteTitle')">
@@ -309,5 +340,33 @@ async function deleteAccount() {
     background: var(--marker-yellow);
     border-style: solid;
   }
+}
+
+.account__packs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: f.space(2);
+  padding: 0;
+  margin: 0 0 f.space(3);
+  list-style: none;
+}
+
+.account__pack {
+  display: grid;
+  gap: 2px;
+  padding: f.space(2) f.space(3);
+  color: f.c('text');
+  text-decoration: none;
+  background: f.c('surface');
+  border: 2px solid f.c('line');
+  border-radius: f.radius('md');
+
+  &:hover {
+    border-color: var(--marker-yellow);
+  }
+}
+
+.account__new-pack {
+  font-size: f.font-size('lg');
 }
 </style>

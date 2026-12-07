@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { ThemePackSummary } from '#shared/schemas/theme-pack'
 /** The projector screen: lobby with live participants, QR, start button; later the game itself. */
-const { t, prompt: localizedPrompt, errorText } = useI18n()
+const { t, prompt: localizedPrompt, packLabel, errorText } = useI18n()
 /** `initialStatus` (from the REST room, also on the server) picks the first frame before the WebSocket snapshot. */
 const props = defineProps<{ code: string; initialStatus?: string }>()
 
@@ -13,6 +14,15 @@ const telephone = computed(() => mode.value === 'telephone')
 function setMode(m: 'duel' | 'telephone') {
   if (m !== mode.value) send({ t: 'mode', mode: m })
 }
+// Theme packs (spec J5): built-in for everyone, own packs when the host is signed in. Fetched with the page,
+// so the picker is complete in the first frame.
+const { data: packs } = await useFetch<ThemePackSummary[]>('/api/theme-packs', { default: () => [] })
+const packId = computed(() => settings.value?.packId ?? 'classic')
+const packName = (p: ThemePackSummary) => (p.builtIn ? packLabel(p.id, p.name) : p.name)
+function setPack(id: string) {
+  if (id !== packId.value) send({ t: 'pack', packId: id })
+}
+
 /** Telephone guess step: the players and whether their guess is in. */
 const guessers = computed(() =>
   [...participants.value]
@@ -369,6 +379,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               </button>
             </div>
             <p class="hs-mode__text">{{ t(`tel.modes.${mode}.text`) }}</p>
+            <label class="hs-mode__pack">
+              <span class="hand">🎨 {{ t('packs.pick') }}</span>
+              <select
+                :value="packId"
+                data-testid="pack"
+                @change="setPack(($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="p in packs" :key="p.id" :value="p.id">
+                  {{ packName(p) }} ({{ p.count }})
+                </option>
+              </select>
+            </label>
           </fieldset>
           <UiButton size="lg" :seed="51" :disabled="!canStart" @click="start">{{ t('host.start') }}</UiButton>
           <p class="hs-side__hint">
@@ -772,6 +794,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   > legend {
     padding: 0;
     margin-bottom: f.space(1);
+  }
+
+  &__pack {
+    display: flex;
+    gap: f.space(2);
+    align-items: center;
+    font-size: f.font-size('sm');
+
+    select {
+      flex: 1;
+      min-width: 0;
+      padding: 2px f.space(1);
+      font: inherit;
+      color: f.c('text');
+      background: f.c('surface');
+      border: 2px solid f.c('line');
+      border-radius: f.radius('sm');
+
+      @include m.focus-ring;
+    }
   }
 
   &__options {

@@ -1,6 +1,6 @@
 import { isLocale, LOCALE_COOKIE, negotiateLocale, type Locale } from '#shared/i18n/locales'
 import { translate, type MessageKey, type MessageTree, type Params } from '#shared/i18n/messages'
-import { localizePrompt } from '#shared/i18n/prompts'
+import { BUILT_IN_PACKS, localizePrompt } from '#shared/i18n/prompts'
 import en from '~/locales/en'
 import lv from '~/locales/lv'
 import ru from '~/locales/ru'
@@ -47,6 +47,10 @@ export function useI18n() {
   /** A built-in prompt in this language (others as written). */
   const prompt = (text: string | null | undefined) => localizePrompt(text, locale.value)
 
+  /** A built-in theme pack's name in this language; own packs keep their name. */
+  const packLabel = (id: string, fallback: string) =>
+    BUILT_IN_PACKS.find((p) => p.id === id)?.name[locale.value] ?? fallback
+
   /** A server error in this language when its code is known, otherwise the server's own message. */
   const errorText = (error: { code?: string; message: string } | null | undefined) => {
     if (!error) return ''
@@ -55,5 +59,5 @@ export function useI18n() {
     return text === key ? error.message : text
   }
 
-  return { locale, setLocale, t, ordinal, prompt, errorText }
+  return { locale, setLocale, t, ordinal, prompt, packLabel, errorText }
 }

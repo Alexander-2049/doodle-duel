@@ -103,6 +103,16 @@ export default defineWebSocketHandler({
         await manager.setMode(ctx.code, msg.mode)
         return
       }
+      if (msg.t === 'pack') {
+        if (ctx.who.kind !== 'host') throw new RoomError('not_host', 403, 'Only the host can do that.')
+        // Own packs only for the account that owns the game (it signed in before creating it).
+        await manager.setPack(
+          ctx.code,
+          msg.packId,
+          async (ownerId) => (await resolvePack(msg.packId, ownerId))?.prompts ?? null,
+        )
+        return
+      }
       if (msg.t === 'guess') {
         if (ctx.who.kind !== 'participant') throw new RoomError('not_participant', 403, 'Only players guess.')
         await manager.guess(ctx.code, ctx.who.id, msg.step, msg.text)

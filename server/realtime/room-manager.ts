@@ -26,6 +26,7 @@ import {
   type RoomState,
   setDrawingHidden,
   setMode,
+  setPack,
 } from '../domain/room'
 import { DuplicateRoomCodeError, type RoomsRepository } from '../repositories/rooms'
 
@@ -209,6 +210,7 @@ export class RoomManager {
     settings: RoomSettings
     hostTokenHash: string
     ownerId?: string | null
+    prompts?: string[]
   }): Promise<RoomState> {
     const repo = await this.deps.repo()
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -218,6 +220,7 @@ export class RoomManager {
         settings: input.settings,
         now: this.now(),
         ownerId: input.ownerId ?? null,
+        prompts: input.prompts,
       })
       try {
         await repo.insert(state)
@@ -347,6 +350,24 @@ export class RoomManager {
     await this.mutate(code, (state) => {
       const r = setMode(state, mode)
       if (!r.ok) throw new RoomError(r.error, 409, 'The mode can only be changed in the lobby.')
+      return { state: r.value, result: undefined }
+    })
+  }
+
+  /**
+   * Host, lobby only: the theme pack. `resolve` finds the pack's prompts for the game's owner (null = no such pack
+   * for them). It runs inside the room's queue, so a "start" sent right after is applied after the new pack.
+   */
+  async setPack(
+    code: string,
+    packId: string,
+    resolve: (ownerId: string | null) => Promise<string[] | null>,
+  ): Promise<void> {
+    await this.mutate(code, async (state) => {
+      const prompts = await resolve(state.ownerId ?? null)
+      if (!prompts) throw new RoomError('pack_not_found', 404, 'No such theme pack.')
+      const r = setPack(state, packId, prompts)
+      if (!r.ok) throw new RoomError(r.error, 409, 'The theme pack can only be changed in the lobby.')
       return { state: r.value, result: undefined }
     })
   }

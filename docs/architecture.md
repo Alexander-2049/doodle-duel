@@ -119,17 +119,19 @@ erDiagram
   }
   THEME_PACKS {
     ObjectId _id
-    ObjectId ownerId "null = built-in"
-    string title
-    string[] prompts
+    string ownerId "own packs only; built-in packs live in code"
+    string name
+    string[] prompts "ordered"
+    date createdAt
+    date updatedAt
   }
   ROOMS {
     ObjectId _id
     string code "unique among active"
     string hostTokenHash
     ObjectId ownerId "optional"
-    ObjectId packId
-    object settings "drawSec, voteSec, rounds"
+    object settings "mode, packId, drawSec, voteSec, guessSec, rounds"
+    string[] prompts "copy of the pack's prompts at choice time"
     string status
     object[] participants "id, nickname, role, avatar(config, photoId), tokenHash, score, lastSeen"
     date expiresAt "TTL"
@@ -170,6 +172,11 @@ erDiagram
 
 Avatar photos are referenced from `participants[].avatar.photoId`. Hiding a photo is a flag on the participant
 (`photoHidden`), not on the photo, so the host's decision is per room and the hidden id never leaves the server.
+
+Theme packs: the built-in ones (Classic, Animals, Student life) are code in `shared/i18n/prompts.ts`, translated
+into every language; own packs are documents in `theme_packs`, always queried with `ownerId`, so another account's
+pack simply does not exist for you (404). A room **copies** the chosen pack's prompts, so editing or deleting a pack
+never changes a game that already uses it.
 
 Embedded vs referenced: participants are embedded in the room (bounded, always read together).
 Drawings and votes are separate collections: they grow with players × rounds and are written frequently.

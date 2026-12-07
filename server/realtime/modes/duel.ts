@@ -58,7 +58,10 @@ export class DuelMode implements GameMode {
   ) {}
 
   start(state: RoomState): RoomState {
-    const r = startGame(state, { now: this.host.now(), prompt: pickPrompt(this.host.rng, state.usedPrompts) })
+    const r = startGame(state, {
+      now: this.host.now(),
+      prompt: pickPrompt(this.host.rng, state.usedPrompts, state.prompts),
+    })
     if (!r.ok) throw new RoomError(r.error, 409, 'The game has already started.')
     return r.value
   }
@@ -101,7 +104,7 @@ export class DuelMode implements GameMode {
     }
     if (state.status === 'results') {
       if (isLastRound(state)) return endGame(state)
-      return enterNextRound(state, now, pickPrompt(this.host.rng, state.usedPrompts))
+      return enterNextRound(state, now, pickPrompt(this.host.rng, state.usedPrompts, state.prompts))
     }
     return state
   }
