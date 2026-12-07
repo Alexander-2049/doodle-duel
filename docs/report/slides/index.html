@@ -10,7 +10,8 @@
     <style>
       @font-face {
         font-family: Caveat;
-        src: url('../../../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2') format('woff2');
+        src: url('../../../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2')
+          format('woff2');
         font-weight: 400 700;
       }
       @font-face {
@@ -22,7 +23,8 @@
       }
       @font-face {
         font-family: Nunito;
-        src: url('../../../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+        src: url('../../../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2')
+          format('woff2');
         font-weight: 200 1000;
       }
       @font-face {
@@ -491,14 +493,23 @@
       <div class="title">
         <div>
           <h1>Doodle<span class="x">×</span><br /><span class="duel">Duel</span></h1>
-          <p class="lead">A live drawing game for <span class="mark">one big screen</span> and many phones. It runs by itself.</p>
+          <p class="lead">
+            A live drawing game for <span class="mark">one big screen</span> and many phones. It runs by
+            itself.
+          </p>
           <p class="who">
             <strong>Aleksandrs Ahiļčenoks</strong><br />
             Web Programming · Final project · TSI 2026
           </p>
           <span class="cta hand">Take out your phones →</span>
         </div>
-        <div class="card"><img class="shot" src="../../../changes/assets/17-02-rehearsal-drawing-40.png" alt="The projector during a round: 26 drawings on the live wall" /></div>
+        <div class="card">
+          <img
+            class="shot"
+            src="../../../changes/assets/17-02-rehearsal-drawing-40.png"
+            alt="The projector during a round: 26 drawings on the live wall"
+          />
+        </div>
       </div>
     </section>
 
@@ -507,9 +518,15 @@
       <h2>One Node process, <span class="mark">three ways in</span></h2>
       <div class="arch">
         <div class="clients">
-          <div class="client"><div class="icon">📽️</div><b>Projector</b><span>host screen, live wall, HUD</span></div>
+          <div class="client">
+            <div class="icon">📽️</div>
+            <b>Projector</b><span>host screen, live wall, HUD</span>
+          </div>
           <div class="down">⇄</div>
-          <div class="client"><div class="icon">📱</div><b>Phones</b><span>draw, vote, watch</span></div>
+          <div class="client">
+            <div class="icon">📱</div>
+            <b>Phones</b><span>draw, vote, watch</span>
+          </div>
         </div>
         <div class="card server">
           <p class="label">Nuxt 4 · Nitro server</p>
@@ -520,14 +537,16 @@
           </div>
           <div class="down">↓</div>
           <div class="box">
-            <b>RoomManager + game modes</b>live rooms in memory, one queue per room · rules in pure, tested domain code
+            <b>RoomManager + game modes</b>live rooms in memory, one queue per room · rules in pure, tested
+            domain code
           </div>
           <div class="down">↓</div>
           <div class="db"><b>MongoDB Atlas</b> · rooms, drawings, votes, users, packs · TTL 30&nbsp;days</div>
         </div>
       </div>
       <div class="pills">
-        <span class="pill">TypeScript strict</span><span class="pill">Zod contracts, shared</span><span class="pill">SCSS + PostCSS</span><span class="pill">Playwright · Vitest</span>
+        <span class="pill">TypeScript strict</span><span class="pill">Zod contracts, shared</span
+        ><span class="pill">SCSS + PostCSS</span><span class="pill">Playwright · Vitest</span>
       </div>
       <div class="note">A stroke is a few numbers, not a picture. Watch “WS in/s” on the HUD!</div>
       <div class="foot"><span>Doodle Duel · architecture</span><span>2 / 5</span></div>
@@ -537,12 +556,42 @@
     <section class="slide" id="s3">
       <h2>Course requirements: <span class="mark">all met</span></h2>
       <div class="grid3">
-        <div class="card req"><span class="tick">✓</span><div class="k">Framework</div><div class="v">Nuxt 4</div><p>Vue 3 server rendering + Nitro server for REST and WebSocket.</p></div>
-        <div class="card req"><span class="tick">✓</span><div class="k">Dynamic elements</div><div class="v">12 (≥ 5)</div><p>Canvas, live wall, pencil timer, duels, leaderboard choreography, tech HUD, gallery replay…</p></div>
-        <div class="card req"><span class="tick">✓</span><div class="k">Stylesheets</div><div class="v">SCSS + PostCSS</div><p>Tokens, functions, mixins; preset-env, Autoprefixer, cssnano.</p></div>
-        <div class="card req"><span class="tick">✓</span><div class="k">Database</div><div class="v">MongoDB</div><p>NoSQL (bonus): unique and TTL indexes, aggregation pipelines.</p></div>
-        <div class="card req"><span class="tick">✓</span><div class="k">RESTful API</div><div class="v">25 operations</div><p>Proper status codes, validation, rate limits; OpenAPI 3.1 from the same schemas.</p></div>
-        <div class="card req"><span class="tick">✓</span><div class="k">Best practices</div><div class="v">Tested &amp; safe</div><p>4 test levels in CI, CSP with nonces, axe accessibility checks, 12 ADRs.</p></div>
+        <div class="card req">
+          <span class="tick">✓</span>
+          <div class="k">Framework</div>
+          <div class="v">Nuxt 4</div>
+          <p>Vue 3 server rendering + Nitro server for REST and WebSocket.</p>
+        </div>
+        <div class="card req">
+          <span class="tick">✓</span>
+          <div class="k">Dynamic elements</div>
+          <div class="v">12 (≥ 5)</div>
+          <p>Canvas, live wall, pencil timer, duels, leaderboard choreography, tech HUD, gallery replay…</p>
+        </div>
+        <div class="card req">
+          <span class="tick">✓</span>
+          <div class="k">Stylesheets</div>
+          <div class="v">SCSS + PostCSS</div>
+          <p>Tokens, functions, mixins; preset-env, Autoprefixer, cssnano.</p>
+        </div>
+        <div class="card req">
+          <span class="tick">✓</span>
+          <div class="k">Database</div>
+          <div class="v">MongoDB</div>
+          <p>NoSQL (bonus): unique and TTL indexes, aggregation pipelines.</p>
+        </div>
+        <div class="card req">
+          <span class="tick">✓</span>
+          <div class="k">RESTful API</div>
+          <div class="v">25 operations</div>
+          <p>Proper status codes, validation, rate limits; OpenAPI 3.1 from the same schemas.</p>
+        </div>
+        <div class="card req">
+          <span class="tick">✓</span>
+          <div class="k">Best practices</div>
+          <div class="v">Tested &amp; safe</div>
+          <p>4 test levels in CI, CSP with nonces, axe accessibility checks, 12 ADRs.</p>
+        </div>
       </div>
       <div class="foot"><span>Doodle Duel · requirements</span><span>3 / 5</span></div>
     </section>
@@ -551,21 +600,42 @@
     <section class="slide" id="s4">
       <h2>How it was <span class="mark">made and checked</span></h2>
       <div class="loop">
-        <span class="step">spec</span><span class="arrow">→</span><span class="step">ADRs</span><span class="arrow">→</span>
-        <span class="step">plan</span><span class="arrow">→</span><span class="step">code</span><span class="arrow">→</span>
-        <span class="step">verify</span><span class="arrow">→</span><span class="step">document</span><span class="arrow">→</span><span class="step">commit</span>
+        <span class="step">spec</span><span class="arrow">→</span><span class="step">ADRs</span
+        ><span class="arrow">→</span> <span class="step">plan</span><span class="arrow">→</span
+        ><span class="step">code</span><span class="arrow">→</span> <span class="step">verify</span
+        ><span class="arrow">→</span><span class="step">document</span><span class="arrow">→</span
+        ><span class="step">commit</span>
       </div>
       <div class="stats">
-        <div class="stat"><div class="n red">17</div><div class="l">documented steps, each with tests and screenshots</div></div>
-        <div class="stat"><div class="n blue">122</div><div class="l">unit, property and integration tests (real MongoDB)</div></div>
-        <div class="stat"><div class="n green">47</div><div class="l">end-to-end tests: phones + projector in every format</div></div>
-        <div class="stat"><div class="n blue">40</div><div class="l">bots from one IP in the production rehearsal, ~100 MB</div></div>
-        <div class="stat"><div class="n green">0</div><div class="l">accessibility violations (axe, WCAG 2.1 AA)</div></div>
-        <div class="stat"><div class="n red">12</div><div class="l">architecture decision records</div></div>
+        <div class="stat">
+          <div class="n red">17</div>
+          <div class="l">documented steps, each with tests and screenshots</div>
+        </div>
+        <div class="stat">
+          <div class="n blue">122</div>
+          <div class="l">unit, property and integration tests (real MongoDB)</div>
+        </div>
+        <div class="stat">
+          <div class="n green">47</div>
+          <div class="l">end-to-end tests: phones + projector in every format</div>
+        </div>
+        <div class="stat">
+          <div class="n blue">40</div>
+          <div class="l">bots from one IP in the production rehearsal, ~100 MB</div>
+        </div>
+        <div class="stat">
+          <div class="n green">0</div>
+          <div class="l">accessibility violations (axe, WCAG 2.1 AA)</div>
+        </div>
+        <div class="stat">
+          <div class="n red">12</div>
+          <div class="l">architecture decision records</div>
+        </div>
       </div>
       <div class="agent">
-        Built with an <b>AI coding agent</b> under explicit rules (AGENTS.md): verify every step on phone and projector,
-        never weaken a test to pass CI, no secrets in the repo, no deploy without the author's approval.
+        Built with an <b>AI coding agent</b> under explicit rules (AGENTS.md): verify every step on phone and
+        projector, never weaken a test to pass CI, no secrets in the repo, no deploy without the author's
+        approval.
       </div>
       <div class="foot"><span>Doodle Duel · process</span><span>4 / 5</span></div>
     </section>
@@ -575,14 +645,23 @@
       <div class="close">
         <div>
           <h1>Thank you!</h1>
-          <p>Every drawing of today's game is in the gallery, <span class="mark">replayed stroke by stroke</span>.</p>
+          <p>
+            Every drawing of today's game is in the gallery,
+            <span class="mark">replayed stroke by stroke</span>.
+          </p>
           <p class="hand" style="font-size: 40px">Questions?</p>
           <div class="links">
             <b>Code:</b> github.com/Alexander-2049/doodle-duel<br />
             <b>Docs:</b> spec, architecture, ADRs, step log in the repo
           </div>
         </div>
-        <div class="card"><img class="shot" src="../../../changes/assets/07-11-host-final-podium.png" alt="The final podium on the projector" /></div>
+        <div class="card">
+          <img
+            class="shot"
+            src="../../../changes/assets/07-11-host-final-podium.png"
+            alt="The final podium on the projector"
+          />
+        </div>
       </div>
     </section>
   </body>

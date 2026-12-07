@@ -33,3 +33,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Intermediate of docs/report/build-report.mjs (the PDF is committed)
+docs/report/report.html

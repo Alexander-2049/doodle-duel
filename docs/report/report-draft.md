@@ -1,6 +1,7 @@
 # Doodle Duel: a live multiplayer drawing game. Report draft
 
-> **Draft content for the course report.** The layout (title page, fonts, numbering, headers) comes from the TSI
+> **Draft content for the course report.** A provisional PDF in a classic layout is built from this file with
+> `node docs/report/build-report.mjs` (→ `report.pdf`); with the TSI template only its styles change. The layout (title page, fonts, numbering, headers) comes from the TSI
 > "classic" template. Paste the sections below into it. Numbers are as of 2026-12-07 (after step 17); update the bracketed **[…]** items after the deployment.
 
 **Title page (template fields):** Transport and Telecommunication Institute · Faculty of Engineering · Course
@@ -182,7 +183,7 @@ The project was developed with an AI coding agent (Claude Code) working under th
   - anonymous voting;
   - the telephone mode and its reveal with likes.
 - Every step is described in `changes/NN-*.md` with what was checked and screenshots, and is linked to its
-  commits. There are 19 step records; the repository has **[25+]** commits, each marked as co-authored by the
+  commits. There are 19 step records; the repository has 28 commits, each marked as co-authored by the
   agent.
 
 ### 3.2 Steps
